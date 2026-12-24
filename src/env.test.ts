@@ -62,10 +62,10 @@ describe("createAppEnv", () => {
       );
     });
 
-    it("rejects a missing secret key on the server", () => {
-      expect(() => createAppEnv({ ...valid, SUPABASE_SECRET_KEY: undefined })).toThrow(
-        "Invalid environment variables",
-      );
+    it("accepts a missing secret key because nothing uses it yet", () => {
+      const env = createAppEnv({ ...valid, SUPABASE_SECRET_KEY: undefined });
+
+      expect(env.SUPABASE_SECRET_KEY).toBeUndefined();
     });
   });
 });

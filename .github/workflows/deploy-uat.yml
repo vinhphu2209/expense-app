@@ -1,0 +1,49 @@
+# Applies database migrations to the Supabase project `expense-uat`.
+# Vercel deploys the app itself (preview of the same branch). See docs/operations/environments.md §3.
+name: deploy-uat
+
+on:
+  push:
+    branches: [develop, "release/**", "hotfix/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-uat
+  # Never stop a migration halfway.
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: uat
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Check that UAT is set up
+        id: setup
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set in the uat environment. Migrations were NOT applied."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.setup.outputs.ready == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.setup.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Apply migrations (never the seed)
+        if: steps.setup.outputs.ready == 'true'
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL"
