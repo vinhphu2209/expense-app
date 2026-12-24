@@ -12,7 +12,7 @@
 3. **Agents communicate through GitHub, not memory:** plans are issue comments, handovers are issue comments, results are PR descriptions.
 4. **One branch per agent at a time**, one git worktree per agent.
 5. **Contract-first:** types, Zod schemas and server actions (`src/lib/domain/`) are merged before the UI that uses them, unless one agent builds both in one PR.
-6. **The agents are peers** ([ADR-0019](adr/0019-agents-are-peers.md)): same role, any issue, no lead and no assigned reviewer. **Phú** answers business questions, provides accounts/secrets, accepts releases on his iPhone and approves production deployments.
+6. **The agents are peers** ([ADR-0019](adr/0019-agents-are-peers.md)): same role, any issue, no lead and no assigned reviewer. **Phú** answers business questions, provides accounts/secrets, accepts releases on his iPhone and says when to release ([ADR-0022](adr/0022-release-on-go-ahead-in-chat.md)).
 7. **All written artifacts are in English.** Agents talk to Phú in Vietnamese in chat.
 
 ## 2. Sharing the work
@@ -94,7 +94,7 @@ Parallel is fine when two issues **touch no common files**. Good pairs:
 
 ### Releases
 
-Either agent cuts a release ([branching §4.2](conventions/branching.md#42-release)); Phú accepts it on his iPhone and approves the production deployment. Agents may be asked to fix bugs on `release/*` via `bugfix/` PRs targeting the release branch.
+Either agent cuts a release ([branching §4.2](conventions/branching.md#42-release)); Phú accepts it on his iPhone and tells the agent in chat to release it. Agents may be asked to fix bugs on `release/*` via `bugfix/` PRs targeting the release branch.
 
 ## 5. Prompt templates
 

@@ -1,6 +1,6 @@
 # ADR-0019: Claude Code and Antigravity work as peers
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR-0022](0022-release-on-go-ahead-in-chat.md))
 - **Date:** 2026-12-24
 - **Deciders:** Phú
 - **Supersedes:** [ADR-0015](0015-two-agents-with-ownership.md), [ADR-0016](0016-claude-code-maintains-definition-files.md), [ADR-0017](0017-claude-code-as-tech-lead.md)

@@ -1,6 +1,6 @@
 # ADR-0021: Give each production workflow the least access it needs
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR-0022](0022-release-on-go-ahead-in-chat.md))
 - **Date:** 2026-12-24
 - **Deciders:** Phú
 - **Proposed by:** Claude Code
