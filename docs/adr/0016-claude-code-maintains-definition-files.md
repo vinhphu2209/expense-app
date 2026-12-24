@@ -1,9 +1,9 @@
 # ADR-0016: Claude Code maintains the definition files
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0019](0019-agents-are-peers.md)
 - **Date:** 2026-11-15
 - **Deciders:** Phú
-- **Supersedes:** the "Phú only" file ownership in [ADR-0015](0015-two-agents-with-ownership.md) and [files & folders §1.1](../conventions/files-and-folders.md#11-ownership)
+- **Supersedes:** the "Phú only" file ownership in [ADR-0015](0015-two-agents-with-ownership.md) and [files & folders §1.1](../conventions/files-and-folders.md)
 - **Amended by:** [ADR-0017](0017-claude-code-as-tech-lead.md) (plan approval and merging)
 - **Related:** issue #55, PR #54
 

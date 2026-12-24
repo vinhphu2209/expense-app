@@ -44,7 +44,7 @@ Every doc in this folder is listed here ([documentation conventions](conventions
 
 | Doc | Purpose |
 | --- | --- |
-| [ai-workflow.md](ai-workflow.md) | Roles of Claude Code, Antigravity and Phú; worktrees; per-task loop; prompts |
+| [ai-workflow.md](ai-workflow.md) | How Claude Code, Antigravity and Phú share the work; worktrees; per-task loop; prompts |
 
 ## Guides
 

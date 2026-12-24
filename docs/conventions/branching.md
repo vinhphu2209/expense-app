@@ -11,8 +11,8 @@ This repo uses **GitFlow**. Every change reaches `main` through a pull request, 
 
 | Branch | Purpose | Deploys to | Who merges into it | Protected |
 | --- | --- | --- | --- | --- |
-| `main` | Production. Every commit is a released version with a tag `vX.Y.Z`. | **prod** | Claude Code, only from `release/*` or `hotfix/*`, after Phú's UAT acceptance | Yes |
-| `develop` | Integration branch. Always deployable to UAT. | **uat** | Claude Code, from short-lived branches, when [pull requests §6](pull-requests.md#6-merge-rules) is met | Yes |
+| `main` | Production. Every commit is a released version with a tag `vX.Y.Z`. | **prod** | Either agent, only from `release/*` or `hotfix/*`, after Phú's UAT acceptance | Yes |
+| `develop` | Integration branch. Always deployable to UAT. | **uat** | The PR's author, from short-lived branches, when [pull requests §6](pull-requests.md#6-merge-rules) is met | Yes |
 
 Never commit directly to `main` or `develop`. Never force-push them. Never delete them.
 
@@ -51,7 +51,7 @@ Rules:
 | `release/0.2.0` | `release/v0.2.0` | No `v` in branch names (tags only) |
 | `hotfix/0.2.1` | `hotfix/31-month-bug` | Hotfix branches are named after the version |
 
-Agent ownership is **not** encoded in the branch name. It lives on the issue and PR as a label (`agent:claude-code`, `agent:antigravity`, `agent:human`). See [issues](issues.md#3-labels).
+The agent working on it is **not** encoded in the branch name. It lives on the issue and PR as a label (`agent:claude-code`, `agent:antigravity`, `agent:human`). See [issues](issues.md#3-labels).
 
 ---
 
@@ -92,7 +92,7 @@ gh pr ready
 
 After merge, the head branch is deleted automatically (repo setting). Locally: `git switch develop && git pull --ff-only && git branch -d feature/14-quick-add-screen`.
 
-**Force-push rule:** you may `--force-with-lease` your own branch **until review starts**. After the first review comment, push new commits only, so the reviewer can see what changed. The squash merge cleans up history anyway.
+**Force-push rule:** you may `--force-with-lease` your own branch until someone else comments on or works in it. After that, push new commits only. The squash merge cleans up history anyway.
 
 ### 4.2 Release
 
@@ -122,8 +122,8 @@ While `release/0.2.0` is open:
 When UAT passes:
 
 ```bash
-# 4. Merge release → main with a MERGE COMMIT (Claude Code, after the reviewer subagent's APPROVE
-#    and Phú's UAT acceptance comment on the release PR)
+# 4. Merge release → main with a MERGE COMMIT (after Phú's UAT acceptance comment
+#    on the release PR)
 /merge <release-pr>
 
 # 5. Tag main and publish the GitHub Release
@@ -136,7 +136,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-from-tag   # or paste the CHAN
 git switch -c chore/back-merge-0.2.0 main
 git push -u origin chore/back-merge-0.2.0
 gh pr create --base develop --title "chore(release): back-merge v0.2.0 into develop" --body "Back-merge after release v0.2.0."
-/merge <back-merge-pr>    # exempt from review when conflict-free (pull requests §6)
+/merge <back-merge-pr>
 ```
 
 The tag push triggers the production deployment (database migrations first, then the app), gated by the `production` GitHub Environment. See [environments §3](../operations/environments.md#3-deployment-pipeline).

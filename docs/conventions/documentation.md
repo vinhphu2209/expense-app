@@ -9,7 +9,7 @@ Docs are code: they live in the repo, change in the same PR as the code they des
 ## 1. Rules
 
 1. **English only** ([ADR-0008](../adr/0008-english-docs-vietnamese-ui.md)). Vietnamese appears only when quoting UI text.
-2. **Same-PR rule:** a PR that changes behaviour updates the affected docs in the same PR. Reviewers block PRs that leave docs stale.
+2. **Same-PR rule:** a PR that changes behaviour updates the affected docs in the same PR. Don't merge a PR that leaves docs stale.
 3. File names are kebab-case `.md`. Root meta files (`README.md`, `CHANGELOG.md`…) are uppercase.
 4. Every new doc is linked from [`docs/README.md`](../README.md). An orphan doc is a dead doc.
 5. Use relative links (`../adr/0004-money-as-integer-vnd.md`) so they work on GitHub and locally.
@@ -55,7 +55,7 @@ stateDiagram-v2
   Accepted --> Deprecated: no longer relevant
 ```
 
-- An ADR that records a decision **already made** (by Phú for business/process, or by Claude Code for technical matters under ADR-0017) is written with status **Accepted**; it takes effect when its PR is merged under [pull requests §6](pull-requests.md#6-merge-rules).
+- An ADR that records a decision **already made** (by Phú for business/process, or by the agent doing the work for technical matters under ADR-0019) is written with status **Accepted**; it takes effect when its PR is merged under [pull requests §6](pull-requests.md#6-merge-rules).
 - An ADR whose decision is still open is written as **Proposed** and its question is labelled `needs-decision`. It is set to **Accepted** in the same PR once the decision is made.
 - ADRs are immutable once accepted. To change a decision, write a new ADR with `Supersedes: ADR-NNNN` and set the old one's status to `Superseded by ADR-MMMM`. Changing only the status line of the old ADR is the one allowed edit.
 - Numbers are never reused, including for rejected ADRs.
