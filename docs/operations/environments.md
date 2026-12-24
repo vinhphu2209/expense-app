@@ -105,7 +105,10 @@ Why it is split this way: [ADR-0021](../adr/0021-production-access-with-least-pr
    - `production` (required reviewer: Phú; tags `v*` only): secret `SUPABASE_DB_URL`, the session pooler string of `expense-prod`.
    - `backup` (branch `develop` only): secret `BACKUP_DB_URL`, the same string with the user `backup_reader.<project ref>` and its password.
    - The variables in §2.
-5. Vercel → team Settings → Build and Deployment → OIDC Policies → **Vercel CLI**: GitHub Actions, this repository, workflow `deploy-prod.yml`, this project only, commands `pull`, `build` and `deploy`.
+5. Vercel → the project's Settings → Build and Deployment → OIDC Policies → **Vercel CLI** → Add. Choose **Custom provider**: the GitHub form cannot limit a policy to an environment, and `production` is what makes sure Phú approved the run.
+   - Issuer `https://token.actions.githubusercontent.com`, `aud` = `https://github.com/<owner>`, `workflow` = `deploy-prod`.
+   - `sub` = `<prefix>:environment:production`. Get the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub -q .sub_claim_prefix`.
+   - Commands: `build` and `pull` for Production, and `deploy`. Token lifetime: 15 minutes.
 6. GitHub → Actions → `backup` → **Run workflow** on `develop`.
 
 ## 4. Database migrations
