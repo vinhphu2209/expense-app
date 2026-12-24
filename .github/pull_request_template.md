@@ -52,7 +52,7 @@ Closes #
 
 ## Review focus
 
-<!-- Where should the reviewer look hardest? Which reviewer (docs/conventions/pull-requests.md §5.1)? -->
+<!-- The riskiest parts, and what you checked there (docs/conventions/pull-requests.md §5). -->
 
 ## Definition of Done
 
@@ -62,4 +62,4 @@ Closes #
 - [ ] `.env.example` + `src/env.ts` updated for new variables
 - [ ] Docs updated in this PR (README / guides / architecture / ADR)
 - [ ] `CHANGELOG.md` → `Unreleased` updated (feat/fix only)
-- [ ] Reviewed per docs/conventions/pull-requests.md §5.1
+- [ ] Checked per docs/conventions/pull-requests.md §5

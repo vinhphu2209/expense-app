@@ -1,6 +1,6 @@
 # Database Conventions (Supabase / Postgres)
 
-> Owner: Claude Code. Related: [files & folders §3.8](files-and-folders.md#38-database-migration) · [ADR-0007](../adr/0007-supabase-backend.md) · [environments](../operations/environments.md)
+> Related: [files & folders §3.8](files-and-folders.md#38-database-migration) · [ADR-0007](../adr/0007-supabase-backend.md) · [environments](../operations/environments.md)
 
 ---
 
