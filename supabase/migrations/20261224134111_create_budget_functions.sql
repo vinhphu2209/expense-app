@@ -16,16 +16,24 @@ declare
   v_id uuid;
   v_previous public.budget_months;
 begin
+  -- One budget operation at a time per user: they read and write neighbouring months.
+  perform pg_advisory_xact_lock(hashtextextended((select auth.uid())::text, 1));
+  if exists (select 1 from public.budget_months
+              where user_id = (select auth.uid()) and month = p_month) then
+    return;
+  end if;
+  -- An open month before a closed one could never be closed correctly.
+  if exists (select 1 from public.budget_months
+              where user_id = (select auth.uid()) and month > p_month and closed_at is not null) then
+    raise exception 'next_month_closed';
+  end if;
+
   select * into v_previous from public.budget_months
    where user_id = (select auth.uid()) and month < p_month order by month desc limit 1;
 
   insert into public.budget_months (month, income_planned)
   values (p_month, coalesce(v_previous.income_planned, 0))
-  on conflict (user_id, month) do nothing
   returning id into v_id;
-  if v_id is null then
-    return;
-  end if;
 
   insert into public.budget_lines (budget_month_id, envelope_id, pct, assigned_amount)
   select v_id, e.id, coalesce(l.pct, 0),
@@ -46,8 +54,7 @@ as $$
 declare
   v_month public.budget_months;
 begin
-  insert into public.budget_months (month, income_planned) values (p_month, p_income)
-  on conflict (user_id, month) do nothing;
+  perform public.fn_create_month(p_month);
   select * into v_month from public.budget_months
    where user_id = (select auth.uid()) and month = p_month for update;
   if v_month.closed_at is not null then

@@ -111,7 +111,7 @@ Per month: `income_planned` = **the income actually received** (one number, no G
 Runs when the user taps **"Close month"** ([ADR-0018](adr/0018-user-chosen-month-close-options.md)). An already closed month cannot be closed again unless it is reopened.
 
 ```text
-net = Σ (assigned − spent) over regular envelopes − overspend carried in from the previous month
+net = Σ (assigned − spent ± moved by hand) over regular envelopes − overspend carried in from the previous month
 ```
 
 Overspent and underspent regular envelopes offset each other. Fund envelopes are not part of `net`; their own leftover stays in the fund.
@@ -138,6 +138,7 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 - The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.
 - Next month's budget is created by copying the closed month's income and percentages.
 - Months are closed in order. Expenses and the budget of a closed month are frozen.
+- A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
 
 ### 3.6 Income: Gross → Net

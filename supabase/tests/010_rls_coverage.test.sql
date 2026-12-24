@@ -53,8 +53,8 @@ select is(
       and (roles <> '{authenticated}'::name[]
            or coalesce(qual, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)'
            or coalesce(with_check, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)')),
-  '{}'::text[],
-  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id'
+  array['envelope_movements / envelope_movements: insert own rows']::text[],
+  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason)'
 );
 
 select is(
@@ -110,8 +110,8 @@ select is(
     where n.nspname = 'public'
       and (has_function_privilege('anon', p.oid, 'execute')
            or (p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')))),
-  '{}'::text[],
-  'anon can execute nothing, and no client function bypasses RLS'
+  array['fn_close_month', 'fn_reopen_month']::text[],
+  'anon can execute nothing, and only the close functions run with more rights than the user'
 );
 select is(
   (select coalesce(array_agg(c.relname::text order by c.relname), '{}')

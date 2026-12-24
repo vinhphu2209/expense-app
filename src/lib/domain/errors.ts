@@ -7,6 +7,7 @@ export const ERROR_CODES = [
   "month_changed",
   "previous_month_open",
   "next_month_closed",
+  "pending_transactions",
   "unexpected",
 ] as const;
 
