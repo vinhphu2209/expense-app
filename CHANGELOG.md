@@ -8,6 +8,7 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ### Added
 
+- Releases to production after approval, and nightly encrypted backups with a tested way to restore them.
 - Bills and debts: a list of what is due every month, with overdue months; marking one as paid records the expense, or the transfer that pays off a debt, and can be undone.
 - Quick-add screen: save an expense, income or transfer with a keypad and suggested envelopes; links such as `/?amount=45k&note=lunch` fill it in.
 - Transaction list by month with filters, editing and deleting.

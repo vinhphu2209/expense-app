@@ -50,7 +50,9 @@ All variables are validated at startup by `src/env.ts`. Where each value lives:
 | `SUPABASE_SECRET_KEY` (`sb_secret_…`, bypasses RLS; optional, set it only once something uses it) | **no** | `.env.local` | — | — |
 | `NEXT_PUBLIC_APP_ENV` | yes | `development` | `uat` | `production` |
 | `SUPABASE_DB_URL` (session pooler connection string with the password; reaches one project only, unlike an access token) | **no** | — | GitHub Environment `uat` | GitHub Environment `production` |
-| `BACKUP_ENCRYPTION_KEY` | **no** | — | — | GitHub Environment `production` |
+| `BACKUP_DB_URL` (same form, with the read-only login `backup_reader`) | **no** | — | — | GitHub Environment `backup` |
+| `BACKUP_AGE_RECIPIENT` (public key; the private key is only in Phú's password manager) | not a secret | — | — | GitHub *variable* in `production` and `backup` |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `PRODUCTION_URL` | not a secret | — | — | GitHub *variables* in `production` |
 
 Rules:
 
@@ -67,8 +69,8 @@ GitHub Actions owns deployment order (database first, then app). Vercel's automa
 | `ci.yml` | every PR, push to `develop`/`main` | Job `check`: install → `pnpm check` (typecheck, lint, format, markdownlint, unit) → build (placeholder Supabase env). Job `db`: start Supabase (DB, auth, API) → `db:reset` → pgTAP (`db:test`) → `db:types:check` (generated types match the schema). Added later: integration tests (P1-02), e2e on WebKit iPhone (P1-10) |
 | `pr-title.yml` | PR opened, edited, synchronized | commitlint on the PR title (re-runs on title edits) |
 | `deploy-uat.yml` | push to `develop`, `release/**`, `hotfix/**`, or by hand | environment `uat` → `supabase db push` to `expense-uat` (Vercel deploys the preview itself). Until `SUPABASE_DB_URL` is set it only prints a warning |
-| `deploy-prod.yml` | push tag `v*` | environment `production` (**requires Phú's approval**) → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prod` → smoke test |
-| `backup.yml` | nightly cron | environment `production` → `pg_dump` → encrypt → store (§5) |
+| `deploy-prod.yml` | push tag `v*` | environment `production` (**requires Phú's approval**) → check the tag and that Vercel and the migrations use the same project → build → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prebuilt --prod` → smoke test |
+| `backup.yml` | every night at 02:17, or by hand | environment `backup` → `pg_dump` → encrypt → store (§5). Until it is set up it only prints a warning |
 
 ### First-time setup of UAT
 
@@ -81,6 +83,31 @@ Only Phú does these steps: they need his accounts and secrets.
 5. Vercel → Settings → Environment Variables, for **Preview**: `NEXT_PUBLIC_APP_ENV` = `uat`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 6. GitHub → Actions → `deploy-uat` → **Run workflow** on `develop`, then redeploy `develop` on Vercel.
 
+### First-time setup of production
+
+Why it is split this way: [ADR-0021](../adr/0021-production-access-with-least-privilege.md). Steps 1–4 need Phú's accounts and secrets.
+
+1. Supabase `expense-prod`: the same settings and user as UAT (steps 2 and 3 above), with a different password.
+2. Supabase `expense-prod` → SQL Editor: create the read-only login for backups, with its own long password of letters and digits:
+
+   ```sql
+   create role backup_reader with login bypassrls password '<new password>';
+   grant pg_read_all_data to backup_reader;
+   ```
+
+3. Create the backup key, then keep the whole file in the password manager. Only the line `age1…` (public key) may leave it:
+
+   ```bash
+   docker run --rm alpine:3.22 sh -c 'apk add -q age && age-keygen' > ~/expense-backup-key.txt
+   ```
+
+4. GitHub → Settings → Environments:
+   - `production` (required reviewer: Phú; tags `v*` only): secret `SUPABASE_DB_URL`, the session pooler string of `expense-prod`.
+   - `backup` (branch `develop` only): secret `BACKUP_DB_URL`, the same string with the user `backup_reader.<project ref>` and its password.
+   - The variables in §2.
+5. Vercel → team Settings → Build and Deployment → OIDC Policies → **Vercel CLI**: GitHub Actions, this repository, workflow `deploy-prod.yml`, this project only, commands `pull`, `build` and `deploy`.
+6. GitHub → Actions → `backup` → **Run workflow** on `develop`.
+
 ## 4. Database migrations
 
 - Migrations are applied **before** the app that needs them, so every migration must be backward compatible with the running app ([database §4](../conventions/database.md#4-migration-rules)).
@@ -92,10 +119,10 @@ Only Phú does these steps: they need his accounts and secrets.
 
 The Supabase free tier has no point-in-time recovery, so we take our own backups:
 
-- `backup.yml` runs nightly and before each production migration.
-- The dump is **encrypted** (`age`) with `BACKUP_ENCRYPTION_KEY` before it leaves the runner. Workflow artifacts in a public repo are downloadable by others, so an unencrypted dump would leak personal finance data.
+- `backup.yml` runs nightly, and `deploy-prod.yml` takes a backup before each production migration. Both use `scripts/backup-database.sh`.
+- The dump is **encrypted** (`age`) for Phú's public key before it leaves the runner. Workflow artifacts in a public repo are downloadable by others, so an unencrypted dump would leak personal finance data.
 - Retention: 14 days of artifacts. Phú also downloads a monthly copy to personal storage.
-- Restore procedure: `docs/operations/restore-backup.md` (written in task P0-00c; tested once on UAT before `1.0.0`).
+- Restore procedure and test log: [restore-backup.md](restore-backup.md).
 
 ## 6. Free-tier caveats
 
@@ -104,6 +131,7 @@ The Supabase free tier has no point-in-time recovery, so we take our own backups
 | Supabase pauses free projects after ~7 days without activity | UAT goes to sleep between releases | Resume from the dashboard before acceptance testing; prod is used daily |
 | Supabase free plan allows 2 active projects | No hosted "dev" database | dev = local Docker + CI; revisit if upgrading ([ADR-0012](../adr/0012-dev-uat-prod-environments.md)) |
 | Vercel Hobby has one Production + Preview environments only | UAT is a Preview deployment | Stable branch alias URL for `develop`; Preview env vars point to `expense-uat` |
+| GitHub turns off scheduled workflows in a public repo after 60 days without activity | Backups stop | GitHub sends an email first; turn the workflow on again under Actions |
 | No PITR on Supabase free | Data loss window up to 24 h | Nightly encrypted dumps + pre-migration dump |
 
 Check these limits again before relying on them. Vendors change free tiers.
