@@ -4,5 +4,6 @@ export * from "./envelopes";
 export * from "./errors";
 export * from "./money";
 export * from "./month-close";
+export * from "./result";
 export * from "./time";
 export * from "./transactions";
