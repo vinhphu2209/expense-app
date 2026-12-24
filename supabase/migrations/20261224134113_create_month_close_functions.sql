@@ -85,6 +85,7 @@ begin
      or v_moved + p_unassigned - p_uncovered - p_carried_out <> p_expected_net
      or (p_expected_net >= 0 and p_uncovered + p_carried_out > 0)
      or (p_expected_net < 0 and p_unassigned > 0)
+     or (select count(*) <> count(distinct x.envelope_id) from jsonb_to_recordset(p_changes) as x(envelope_id uuid))
      or exists (
        select 1 from jsonb_to_recordset(p_changes) as x(envelope_id uuid, before bigint, change bigint)
         where (p_expected_net >= 0 and x.change < 0)
@@ -177,33 +178,49 @@ begin
 end;
 $$;
 
--- Spending in a closed month is frozen: changing it would silently break the close result.
--- FOR SHARE locks the month whether it is open or closed, so this write and a concurrent close wait
--- for each other: the close counts this expense, or this write sees the closed month.
+-- Raises when a month is frozen: closed, or before a closed month. Months close in order, so it is
+-- enough to look at the first budget month from p_month on. FOR SHARE locks it whether it is open
+-- or closed, so a write and a concurrent close wait for each other: the close counts the write, or
+-- the write sees the closed month.
+create function public.fn_assert_month_open(p_user_id uuid, p_month date)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_closed_at timestamptz;
+begin
+  select m.closed_at into v_closed_at from public.budget_months m
+    where m.user_id = p_user_id and m.month >= p_month
+    order by m.month limit 1 for share;
+  if v_closed_at is not null then
+    raise exception 'month_already_closed';
+  end if;
+end;
+$$;
+
+-- Spending in a frozen month cannot change: it would silently break the close result.
 create function public.fn_guard_closed_month()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-  v_row public.transactions;
-  v_closed_at timestamptz;
+  v_month date;
 begin
   -- A retry of a saved expense must reach the unique constraint (and do nothing), not fail here.
   if tg_op = 'INSERT' and exists (select 1 from public.transactions t
                                    where t.user_id = new.user_id and t.client_id = new.client_id) then
     return new;
   end if;
-  foreach v_row in array (case when tg_op = 'UPDATE' then array[old, new] else array[new] end) loop
-    if v_row.type = 'expense' and v_row.deleted_at is null then
-      select m.closed_at into v_closed_at from public.budget_months m
-        where m.user_id = v_row.user_id
-          and m.month = date_trunc('month', v_row.occurred_at at time zone 'Asia/Ho_Chi_Minh')::date
-        for share;
-      if v_closed_at is not null then
-        raise exception 'month_already_closed';
-      end if;
-    end if;
+  -- Oldest month first, like fn_close_month, so the two cannot deadlock.
+  for v_month in
+    select distinct date_trunc('month', t.occurred_at at time zone 'Asia/Ho_Chi_Minh')::date
+      from unnest(case when tg_op = 'UPDATE' then array[old, new] else array[new] end) t
+     where t.type = 'expense' and t.deleted_at is null
+     order by 1
+  loop
+    perform public.fn_assert_month_open(new.user_id, v_month);
   end loop;
   return new;
 end;
@@ -229,6 +246,10 @@ begin
     return old;
   end if;
   foreach v_row in array (case tg_op when 'UPDATE' then array[old, new] when 'DELETE' then array[old] else array[new] end) loop
+    -- This check runs before row level security: say nothing about another user's month.
+    if (select auth.uid()) <> v_row.user_id then
+      raise exception 'not_found';
+    end if;
     select m.closed_at into v_closed_at from public.budget_months m
       where m.user_id = v_row.user_id and m.id = v_row.budget_month_id for share;
     if v_closed_at is not null then
@@ -260,19 +281,32 @@ create trigger trg_budget_months_guard_closed_month
   before update of month, income_planned, carried_in on public.budget_months
   for each row execute function public.fn_guard_closed_budget_month();
 
+-- An open month before a closed one could never be closed.
+create function public.fn_guard_new_budget_month()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.budget_months m
+              where m.user_id = new.user_id and m.month > new.month and m.closed_at is not null) then
+    raise exception 'next_month_closed';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_budget_months_guard_new_month
+  before insert on public.budget_months
+  for each row execute function public.fn_guard_new_budget_month();
+
 create function public.fn_guard_closed_movement()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
-declare
-  v_closed_at timestamptz;
 begin
-  select m.closed_at into v_closed_at from public.budget_months m
-    where m.user_id = new.user_id and m.month = new.month for share;
-  if v_closed_at is not null then
-    raise exception 'month_already_closed';
-  end if;
+  perform public.fn_assert_month_open(new.user_id, new.month);
   return new;
 end;
 $$;
@@ -304,7 +338,7 @@ create trigger trg_envelopes_guard_rollover
 -- Clients write only the planned side of a month; close results come from the functions above.
 revoke insert, update on table public.budget_months from authenticated;
 grant insert (id, user_id, month, income_planned, income_gross, bhxh_salary),
-      update (id, user_id, month, income_planned, income_gross, bhxh_salary)
+      update (income_planned, income_gross, bhxh_salary)
   on table public.budget_months to authenticated;
 drop policy "envelope_movements: insert own rows" on public.envelope_movements;
 create policy "envelope_movements: insert own rows" on public.envelope_movements
@@ -314,6 +348,9 @@ revoke all on function public.fn_guard_closed_month() from public, anon, authent
 revoke all on function public.fn_guard_closed_budget_line() from public, anon, authenticated;
 revoke all on function public.fn_guard_closed_budget_month() from public, anon, authenticated;
 revoke all on function public.fn_guard_closed_movement() from public, anon, authenticated;
+revoke all on function public.fn_guard_new_budget_month() from public, anon, authenticated;
+revoke all on function public.fn_assert_month_open(uuid, date) from public, anon;
+grant execute on function public.fn_assert_month_open(uuid, date) to authenticated;
 revoke all on function public.fn_guard_envelope_rollover() from public, anon, authenticated;
 revoke all on function public.fn_month_net(date) from public, anon;
 revoke all on function public.fn_reopen_month(date) from public, anon;

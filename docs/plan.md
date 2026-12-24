@@ -137,7 +137,7 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 - The first time, no overspend option is preselected. Later the last choice is preselected and can be changed.
 - The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.
 - Next month's budget is created by copying the closed month's income and percentages.
-- Months are closed in order. Expenses and the budget of a closed month are frozen.
+- Months are closed in order. Expenses and the budget of a closed month, and of every month before it, are frozen. Old data is therefore imported before the first close.
 - A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
 

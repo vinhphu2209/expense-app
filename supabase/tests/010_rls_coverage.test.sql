@@ -2,7 +2,7 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(23);
+select plan(24);
 
 select tables_are(
   'public',
@@ -56,6 +56,11 @@ select is(
   array['envelope_movements / envelope_movements: insert own rows']::text[],
   'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason)'
 );
+select is(
+  (select with_check from pg_policies where policyname = 'envelope_movements: insert own rows'),
+  $x$((( SELECT auth.uid() AS uid) = user_id) AND (reason = 'manual'::movement_reason))$x$,
+  'clients insert only their own manual movements'
+);
 
 select is(
   (select coalesce(array_agg(distinct table_name::text), '{}')
@@ -99,7 +104,7 @@ select is(
       and (has_function_privilege('anon', p.oid, 'execute')
            or has_function_privilege('authenticated', p.oid, 'execute'))),
   array[
-    'fn_close_month', 'fn_create_month', 'fn_fund_balances', 'fn_initialize_user', 'fn_month_net',
+    'fn_assert_month_open', 'fn_close_month', 'fn_create_month', 'fn_fund_balances', 'fn_initialize_user', 'fn_month_net',
     'fn_reopen_month', 'fn_save_budget'
   ]::text[],
   'clients can execute exactly the functions granted to them'

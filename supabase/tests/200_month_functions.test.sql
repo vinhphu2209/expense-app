@@ -1,7 +1,7 @@
 -- First sign-in, budget saving, closing and reopening a month (#14, #27, #28, #32).
 begin;
 
-select plan(58);
+select plan(64);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -90,6 +90,10 @@ select throws_ok($$ insert into public.envelope_movements (month, to_envelope_id
 select throws_ok($$ insert into public.envelope_movements (month, to_envelope_id, amount, reason) values ('2026-10-01', pg_temp.env('Study'), 1, 'manual') $$, 'month_already_closed', 'no manual movement in a closed month');
 select throws_ok($$ select public.fn_create_month('2026-09-01') $$, 'next_month_closed', 'no new month before a closed one');
 select throws_ok($$ select public.fn_save_budget('2026-09-01', 1, '[]') $$, 'next_month_closed', 'no new budget before a closed month');
+select throws_ok($$ insert into public.budget_months (month) values ('2026-09-01') $$, 'next_month_closed', 'no direct month before a closed one');
+select throws_ok($$ update public.budget_months set month = '2026-08-01' where month = '2026-11-01' $$, '42501', null, 'a month cannot be moved');
+select throws_ok($$ select pg_temp.spend('Bills', '2026-09-15T12:00:00+07', 1000) $$, 'month_already_closed', 'no expense before a closed month, even without a budget');
+select throws_ok($$ insert into public.envelope_movements (month, from_envelope_id, amount, reason) values ('2026-09-01', pg_temp.env('Emergency'), 1, 'manual') $$, 'month_already_closed', 'no manual movement before a closed month');
 select throws_ok($$ update public.envelopes set rollover = true where name = 'Bills' $$, 'invalid_input', 'a used envelope cannot become a fund');
 
 -- Reopen: balances return exactly, also after a second round
@@ -103,6 +107,10 @@ select is(pg_temp.fund('Emergency', '2026-10-01'), 1000000::bigint, 'a second re
 select pg_temp.spend('Bills', '2026-10-20T12:00:00+07', 700000);
 select throws_ok($$ select pg_temp.close('2026-11-01', 0, '{}', 0, 0, 0) $$, 'previous_month_open', 'closes months in order');
 select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Study": -200000}', 0, 0, 0, 'one_fund') $$, 'invalid_input', 'a fund never gives more than it has');
+select throws_ok($$ select public.fn_close_month('2026-10-01', -200000,
+  (select jsonb_agg(jsonb_build_object('envelope_id', b.envelope_id, 'before', b.balance, 'change', case when b.envelope_id = pg_temp.env('Emergency') then -100000 else 0 end))
+     from public.fn_fund_balances('2026-10-01') b, generate_series(1, 2)),
+  0, 0, 0, 'keep_pouring', 'split_funds', null) $$, 'invalid_input', 'rejects the same fund twice');
 select lives_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Emergency": -200000}', 0, 0, 0, 'one_fund') $$, 'takes the overspend from a fund');
 select is(pg_temp.fund('Emergency', '2026-10-01'), 800000::bigint, 'the fund paid the overspend');
 select is((select close_overspend::text from public.settings), 'one_fund', 'remembers the last choice');
@@ -129,6 +137,8 @@ select throws_ok($$ select public.fn_reopen_month('2026-10-01') $$, 'next_month_
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
 select throws_ok($$ select public.fn_reopen_month('2026-11-01') $$, 'not_found', 'B cannot reopen A''s month');
 select throws_ok($$ select public.fn_close_month('2026-12-01', 0, '[]', 0, 0, 0, 'keep_pouring', null, null) $$, 'not_found', 'B cannot close A''s month');
+select throws_ok($$ insert into public.budget_lines (user_id, budget_month_id, envelope_id, pct, assigned_amount)
+  select '11111111-1111-1111-1111-111111111111', gen_random_uuid(), gen_random_uuid(), 1, 1 $$, 'not_found', 'B learns nothing about A''s month');
 select is(public.fn_month_net('2026-11-01'), 0::bigint, 'B sees nothing of A''s month');
 
 -- Deleting an account still works with closed months.

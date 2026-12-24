@@ -283,7 +283,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "fn_close_month":
+            "fn_assert_month_open":
+{ Args: { "p_month": string,"p_user_id": string }; Returns: undefined
+                           },
+"fn_close_month":
 { Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
                            },
 "fn_create_month":
