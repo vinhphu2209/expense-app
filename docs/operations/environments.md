@@ -47,11 +47,9 @@ All variables are validated at startup by `src/env.ts`. Where each value lives:
 | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | `.env.local` | Vercel *Preview* | Vercel *Production* |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) | yes (RLS protects data) | `.env.local` | Vercel *Preview* | Vercel *Production* |
-| `SUPABASE_SECRET_KEY` (`sb_secret_…`, bypasses RLS) | **no** | `.env.local` | Vercel *Preview* | Vercel *Production* |
+| `SUPABASE_SECRET_KEY` (`sb_secret_…`, bypasses RLS; optional, set it only once something uses it) | **no** | `.env.local` | — | — |
 | `NEXT_PUBLIC_APP_ENV` | yes | `development` | `uat` | `production` |
-| `SUPABASE_ACCESS_TOKEN` (CLI) | **no** | — | GitHub Environment `uat` | GitHub Environment `production` |
-| `SUPABASE_DB_PASSWORD` | **no** | — | GitHub Environment `uat` | GitHub Environment `production` |
-| `SUPABASE_PROJECT_REF` | no (not secret) | — | GitHub Environment `uat` (variable) | GitHub Environment `production` (variable) |
+| `SUPABASE_DB_URL` (session pooler connection string with the password; reaches one project only, unlike an access token) | **no** | — | GitHub Environment `uat` | GitHub Environment `production` |
 | `BACKUP_ENCRYPTION_KEY` | **no** | — | — | GitHub Environment `production` |
 
 Rules:
@@ -68,9 +66,20 @@ GitHub Actions owns deployment order (database first, then app). Vercel's automa
 | --- | --- | --- |
 | `ci.yml` | every PR, push to `develop`/`main` | Job `check`: install → `pnpm check` (typecheck, lint, format, markdownlint, unit) → build (placeholder Supabase env). Job `db`: start Supabase (DB, auth, API) → `db:reset` → pgTAP (`db:test`) → `db:types:check` (generated types match the schema). Added later: integration tests (P1-02), e2e on WebKit iPhone (P1-10) |
 | `pr-title.yml` | PR opened, edited, synchronized | commitlint on the PR title (re-runs on title edits) |
-| `deploy-uat.yml` | push to `develop`, `release/**`, `hotfix/**` | environment `uat` → `supabase db push` to `expense-uat` (Vercel deploys the preview itself) |
+| `deploy-uat.yml` | push to `develop`, `release/**`, `hotfix/**`, or by hand | environment `uat` → `supabase db push` to `expense-uat` (Vercel deploys the preview itself). Until `SUPABASE_DB_URL` is set it only prints a warning |
 | `deploy-prod.yml` | push tag `v*` | environment `production` (**requires Phú's approval**) → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prod` → smoke test |
 | `backup.yml` | nightly cron | environment `production` → `pg_dump` → encrypt → store (§5) |
+
+### First-time setup of UAT
+
+Only Phú does these steps: they need his accounts and secrets.
+
+1. Supabase: create the project `expense-uat` (region Singapore) and keep the database password in a password manager.
+2. Supabase → Authentication → Sign In / Providers: turn off **Allow new users to sign up**, and under Email set the minimum password length to 12.
+3. Supabase → Authentication → Users → **Add user**: create the one user, with **Auto Confirm User** on.
+4. GitHub → Settings → Environments → `uat`: add the secret `SUPABASE_DB_URL`. Copy it from Supabase → **Connect** → Session pooler (GitHub runners have no IPv6) and put the password in it, percent-encoded if it has special characters.
+5. Vercel → Settings → Environment Variables, for **Preview**: `NEXT_PUBLIC_APP_ENV` = `uat`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+6. GitHub → Actions → `deploy-uat` → **Run workflow** on `develop`, then redeploy `develop` on Vercel.
 
 ## 4. Database migrations
 
