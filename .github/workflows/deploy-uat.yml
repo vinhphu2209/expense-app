@@ -46,4 +46,5 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Apply migrations (never the seed)
         if: steps.setup.outputs.ready == 'true'
-        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL"
+        # Hosted projects ask for consent; pushing to this branch is that consent.
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --yes
