@@ -10,6 +10,7 @@ import {
 } from "../money";
 import type { OverspendOption, SurplusOption } from "./options";
 
+/** `assigned` includes money moved in or out by hand. */
 export type RegularResult = { envelopeId: string; assigned: Vnd; spent: Vnd };
 
 export type FundState = {
