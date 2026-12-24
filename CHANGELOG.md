@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Added
 
 - Releases to production after approval, and nightly encrypted backups with a tested way to restore them.
