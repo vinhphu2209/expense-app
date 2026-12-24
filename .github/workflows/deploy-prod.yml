@@ -1,0 +1,74 @@
+# Releases a version tag to production: Phú approves, then backup → database → app → smoke test.
+# Everything that can fail without touching production runs first. See docs/operations/environments.md §3.
+name: deploy-prod
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  # Never stop a migration halfway.
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    permissions:
+      contents: read
+      id-token: write # short-lived Vercel login instead of a stored token
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The tag is this version, on main
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)" ] || { echo "::error::The tag does not match package.json"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::The tag is not on main"; exit 1; }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --global vercel@69.10.0
+      - name: Sign in to Vercel
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+      - run: vercel pull --yes --environment=production
+      - name: The app and the migrations use the same database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node scripts/check-production-target.mjs .vercel/.env.production.local
+      - run: vercel build --prod
+      - name: Backup before the migration
+        env:
+          BACKUP_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: scripts/backup-database.sh backup/expense-prod.tar.age
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: expense-prod-before-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: backup/expense-prod.tar.age
+          if-no-files-found: error
+          retention-days: 14
+      - name: Apply migrations (never the seed)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        # Hosted projects ask for consent; Phú's approval of this run is that consent.
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --yes
+      - run: vercel deploy --prebuilt --prod
+      - name: Smoke test
+        run: scripts/smoke-test.sh "$PRODUCTION_URL"
