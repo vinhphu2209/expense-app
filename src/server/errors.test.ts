@@ -16,6 +16,12 @@ describe("toErrorCode", () => {
     expect(toErrorCode({ code: "22P02", message: "invalid input syntax" })).toBe("invalid_input");
   });
 
+  it("recognizes a bill that is already paid for the month", () => {
+    const message =
+      'duplicate key value violates unique constraint "uq_transactions_user_id_bill_id_bill_month"';
+    expect(toErrorCode({ code: "23505", message })).toBe("bill_already_paid");
+  });
+
   it("logs only the code of an unknown error", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(toErrorCode({ code: "XX000", message: "secret detail" })).toBe("unexpected");

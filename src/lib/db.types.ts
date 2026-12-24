@@ -171,6 +171,50 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"recurring_bills": {
+                  Row: {
+                    "account_id": string,"archived_at": string | null,"created_at": string,"due_day": number,"envelope_id": string | null,"expected_amount": number | null,"first_month": string,"id": string,"last_month": string | null,"name": string,"to_account_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"archived_at"?: string | null,"created_at"?: string,"due_day": number,"envelope_id"?: string | null,"expected_amount"?: number | null,"first_month": string,"id"?: string,"last_month"?: string | null,"name": string,"to_account_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"archived_at"?: string | null,"created_at"?: string,"due_day"?: number,"envelope_id"?: string | null,"expected_amount"?: number | null,"first_month"?: string,"id"?: string,"last_month"?: string | null,"name"?: string,"to_account_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_recurring_bills_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_recurring_bills_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
+    },{
+      foreignKeyName: "fk_recurring_bills_envelope"
+      columns: ["user_id","envelope_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_recurring_bills_to_account"
+      columns: ["user_id","to_account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_recurring_bills_to_account"
+      columns: ["user_id","to_account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
+    }
+                  ]
                 },"settings": {
                   Row: {
                     "close_overspend": Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id": string | null,"close_surplus": Database["public"]['Enums']["surplus_option"],"created_at": string,"default_account_id": string | null,"emergency_envelope_id": string | null,"emergency_target_months": number,"overspend_alert_pct": number,"updated_at": string,"user_id": string
@@ -211,14 +255,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "account_id": string,"amount": number,"client_id": string | null,"created_at": string,"deleted_at": string | null,"envelope_id": string | null,"id": string,"merchant": string | null,"note": string | null,"occurred_at": string,"source": Database["public"]['Enums']["txn_source"],"status": Database["public"]['Enums']["txn_status"],"tags": (string)[],"to_account_id": string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at": string,"user_id": string
+                    "account_id": string,"amount": number,"bill_id": string | null,"bill_month": string | null,"client_id": string | null,"created_at": string,"deleted_at": string | null,"envelope_id": string | null,"id": string,"merchant": string | null,"note": string | null,"occurred_at": string,"source": Database["public"]['Enums']["txn_source"],"status": Database["public"]['Enums']["txn_status"],"tags": (string)[],"to_account_id": string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount": number,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
+                    "account_id": string,"amount": number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "account_id"?: string,"amount"?: number,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type"?: Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
+                    "account_id"?: string,"amount"?: number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type"?: Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -233,6 +277,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_account_balance"
       referencedColumns: ["user_id","account_id"]
+    },{
+      foreignKeyName: "fk_transactions_bill"
+      columns: ["user_id","bill_id"]
+isOneToOne: false
+      referencedRelation: "recurring_bills"
+      referencedColumns: ["user_id","id"]
     },{
       foreignKeyName: "fk_transactions_envelope"
       columns: ["user_id","envelope_id"]

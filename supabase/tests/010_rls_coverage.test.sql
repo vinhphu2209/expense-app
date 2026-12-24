@@ -2,13 +2,13 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(24);
+select plan(25);
 
 select tables_are(
   'public',
   array[
     'accounts', 'audit_log', 'budget_lines', 'budget_months', 'envelope_aliases',
-    'envelope_groups', 'envelope_movements', 'envelopes', 'settings', 'transactions'
+    'envelope_groups', 'envelope_movements', 'envelopes', 'recurring_bills', 'settings', 'transactions'
   ],
   'public has exactly the expected tables (a new table must be added here with RLS tests)'
 );
@@ -43,6 +43,8 @@ select policies_are('public', 'envelope_movements', array[
   'envelope_movements: select own rows', 'envelope_movements: insert own rows']);
 select policies_are('public', 'settings', array[
   'settings: select own rows', 'settings: insert own rows', 'settings: update own rows']);
+select policies_are('public', 'recurring_bills', array[
+  'recurring_bills: select own rows', 'recurring_bills: insert own rows', 'recurring_bills: update own rows']);
 select policies_are('public', 'audit_log', array['audit_log: select own rows']);
 
 -- Every policy applies only to authenticated users and only to their own rows.
@@ -175,8 +177,13 @@ select is(
     'envelopes.ck_envelopes_description_length', 'envelopes.ck_envelopes_name_length',
     'envelopes.ck_envelopes_pour_only_for_funds', 'envelopes.ck_envelopes_pour_pct_range',
     'envelopes.ck_envelopes_target_only_for_funds',
+    'recurring_bills.ck_recurring_bills_distinct_accounts', 'recurring_bills.ck_recurring_bills_due_day_range',
+    'recurring_bills.ck_recurring_bills_expected_amount_positive',
+    'recurring_bills.ck_recurring_bills_expense_or_transfer', 'recurring_bills.ck_recurring_bills_months',
+    'recurring_bills.ck_recurring_bills_name_length',
     'settings.ck_settings_emergency_target_months_range', 'settings.ck_settings_overspend_alert_pct_range',
-    'transactions.ck_transactions_amount_positive', 'transactions.ck_transactions_client_id_required',
+    'transactions.ck_transactions_amount_positive', 'transactions.ck_transactions_bill_month', 'transactions.ck_transactions_bill_not_income',
+    'transactions.ck_transactions_client_id_required',
     'transactions.ck_transactions_envelope_only_on_expense', 'transactions.ck_transactions_expense_has_envelope',
     'transactions.ck_transactions_merchant_length', 'transactions.ck_transactions_note_length',
     'transactions.ck_transactions_pending_only_expense', 'transactions.ck_transactions_transfer_distinct_accounts',

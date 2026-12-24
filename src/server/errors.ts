@@ -8,6 +8,10 @@ import "server-only";
 export function toErrorCode(error: Pick<PostgrestError, "code" | "message">): ErrorCode {
   const known = ERROR_CODES.find((code) => code === error.message);
   if (known) return known;
+  // One payment per bill and month.
+  if (error.message.includes("uq_transactions_user_id_bill_id_bill_month")) {
+    return "bill_already_paid";
+  }
   if (error.code.startsWith("23") || error.code.startsWith("22")) return "invalid_input";
   if (error.code === "PGRST301" || error.code === "PGRST303") return "unauthenticated";
   // The code only: messages and details can contain the user's data.
