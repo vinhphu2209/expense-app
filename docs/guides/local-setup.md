@@ -40,7 +40,9 @@ Antigravity's worktree runs on another port: `pnpm dev -p 3001` ([ai-workflow §
 | API (`NEXT_PUBLIC_SUPABASE_URL`) | `http://127.0.0.1:54321` |
 | Postgres | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | Studio (DB browser) | `http://127.0.0.1:54323` |
-| Mailpit (magic-link emails) | `http://127.0.0.1:54324` |
+| Mailpit (emails) | `http://127.0.0.1:54324` |
+
+Local sign-in: the test user in `supabase/seed.sql` ([ADR-0020](../adr/0020-email-and-password-sign-in.md)).
 
 Config: `supabase/config.toml`. Migrations: `supabase/migrations/` ([database conventions](../conventions/database.md)). Seed: `supabase/seed.sql`. pgTAP tests: `supabase/tests/`.
 

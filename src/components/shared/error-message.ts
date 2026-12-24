@@ -3,6 +3,7 @@ import type { ErrorCode } from "@/lib/domain";
 const MESSAGES: Record<ErrorCode, string> = {
   invalid_input: "Thông tin chưa hợp lệ, bạn kiểm tra lại nhé.",
   unauthenticated: "Phiên đăng nhập đã hết hạn, bạn đăng nhập lại nhé.",
+  invalid_credentials: "Email hoặc mật khẩu chưa đúng.",
   not_found: "Không tìm thấy dữ liệu này.",
   month_already_closed: "Tháng này đã đóng. Mở lại tháng nếu bạn cần sửa.",
   month_changed: "Số liệu vừa thay đổi, bạn xem lại rồi đóng tháng nhé.",

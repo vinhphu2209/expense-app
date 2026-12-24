@@ -23,3 +23,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0017](0017-claude-code-as-tech-lead.md) | Claude Code acts as tech lead (approves plans, merges PRs) | Superseded by 0019 | 2026-11-15 |
 | [0018](0018-user-chosen-month-close-options.md) | Let the user choose how a month is closed | Accepted | 2026-12-24 |
 | [0019](0019-agents-are-peers.md) | Claude Code and Antigravity work as peers | Accepted | 2026-12-24 |
+| [0020](0020-email-and-password-sign-in.md) | Sign in with email and password | Accepted | 2026-12-24 |

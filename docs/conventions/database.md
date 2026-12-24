@@ -95,8 +95,8 @@ commit;
 
 ## 6. Seed data
 
-- `supabase/seed.sql` is idempotent (`on conflict do nothing`) and contains **only** fictional data: the November envelope template with round numbers, no real balances.
-- UAT uses the same seed. Production is never seeded except reference data created through the app.
+- `supabase/seed.sql` is idempotent (`on conflict do nothing`) and contains **only** fictional data: one local test user. Envelopes, accounts and a sample budget are created by `fn_initialize_user` at the first sign-in.
+- Hosted projects (UAT, production) are never seeded: the seed password is public.
 
 ## 7. Tests (pgTAP)
 

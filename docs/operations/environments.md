@@ -13,8 +13,8 @@
 | Branches | any; PR previews | `develop`, `release/*`, `hotfix/*` | `main` (tag `v*`) |
 | App | `pnpm dev` (localhost) · Vercel Preview per PR | Vercel Preview (branch alias) | Vercel Production |
 | Database | Local Supabase (Docker, `supabase start`) · ephemeral Supabase in CI | Supabase project `expense-uat` | Supabase project `expense-prod` |
-| Data | `seed.sql` (fictional) | `seed.sql` + test data created by hand (fictional) | Real. **Never copied to other envs.** |
-| Auth | Local Inbucket magic links | Magic link to Phú's test email | Magic link / Google to Phú's real account |
+| Data | `seed.sql` (fictional) | Set up at first sign-in + test data created by hand (fictional) | Real. **Never copied to other envs.** |
+| Auth ([ADR-0020](../adr/0020-email-and-password-sign-in.md)) | Seeded test user | Email + password, user created in the dashboard, sign-up disabled | Same as uat |
 | Deploy trigger | — | Push to `develop` / `release/*` / `hotfix/*` | Tag `v*` on `main`, manual approval |
 | Migrations applied | `supabase db reset` | CI on push (§4) | CI on tag, after approval (§4) |
 

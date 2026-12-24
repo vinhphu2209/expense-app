@@ -8,6 +8,7 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ### Added
 
+- Sign-in with email and password, and the app frame with bottom navigation.
 - Database support for fund balances, monthly summaries, saving a budget, closing and reopening a month, and a ready-made setup for a new user.
 - Domain rules for money, months, budgets, envelope suggestions and month close with a choice of how overspending is handled.
 - Database schema for accounts, envelopes, budgets and transactions, with per-user data isolation and an audit trail of every transaction change.
