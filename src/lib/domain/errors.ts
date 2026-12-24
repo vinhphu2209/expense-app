@@ -5,6 +5,7 @@ export const ERROR_CODES = [
   "invalid_credentials",
   "not_found",
   "already_saved",
+  "bill_already_paid",
   "month_already_closed",
   "month_changed",
   "previous_month_open",
