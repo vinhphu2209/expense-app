@@ -1,4 +1,11 @@
-import { CalendarCheck, ChevronRight, type LucideIcon, Settings2, Wallet } from "lucide-react";
+import {
+  CalendarCheck,
+  ChevronRight,
+  type LucideIcon,
+  ReceiptText,
+  Settings2,
+  Wallet,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactElement } from "react";
@@ -9,6 +16,12 @@ import { signOut } from "@/server/actions/auth";
 export const metadata: Metadata = { title: "Thêm" };
 
 const LINKS: { href: string; label: string; description: string; icon: LucideIcon }[] = [
+  {
+    href: "/bills",
+    label: "Hóa đơn và nợ",
+    description: "Khoản phải trả hằng tháng",
+    icon: ReceiptText,
+  },
   {
     href: "/month-close",
     label: "Đóng tháng",

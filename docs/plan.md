@@ -153,7 +153,7 @@ Every update/delete of a transaction writes to `audit_log` (before/after JSON). 
 
 ## 4. Database schema (draft)
 
-> **Status:** the core tables are implemented in `supabase/migrations/` (P0-03, #12) with RLS, same-user composite foreign keys and pgTAP tests. Differences from this draft: every child table has `user_id`; `audit_log` is written by a trigger; `envelope_movements` is insert-only. `settings.month_close_split` (keyed by envelope names, against ADR-0006) is replaced by a pour percentage per fund plus the options in §3.5, added in P2-02 (#32); `settings.emergency_target_months` is then no longer used. `debts`, `recurring_bills`, `quick_templates`, `transaction_splits`, `api_tokens` and `categorize_rules` are added by the tasks that use them. The migrations are the source of truth; this draft is kept for context.
+> **Status:** the core tables are implemented in `supabase/migrations/` (P0-03, #12) with RLS, same-user composite foreign keys and pgTAP tests. Differences from this draft: every child table has `user_id`; `audit_log` is written by a trigger; `envelope_movements` is insert-only. `settings.month_close_split` (keyed by envelope names, against ADR-0006) is replaced by a pour percentage per fund plus the options in §3.5, added in P2-02 (#32); `settings.emergency_target_months` is then no longer used. `recurring_bills` (P2-05a, #36) also covers `debts`: a bill has an envelope, or a liability account that it pays off, plus an optional last month for installments; it is paid when a transaction that is not deleted has its `bill_id` and `bill_month`. `quick_templates`, `transaction_splits`, `api_tokens` and `categorize_rules` are added by the tasks that use them. The migrations are the source of truth; this draft is kept for context.
 
 ```sql
 -- Money is BIGINT VND. All timestamps timestamptz. RLS on every table: user_id = auth.uid().
@@ -347,7 +347,7 @@ All views must exclude `deleted_at is not null` and `status = 'pending'` from sp
 | S2 | **Transactions** | List grouped by day; filter by month/envelope/account/source; tap to edit, swipe to delete; **Inbox** tab (status pending) |
 | S3 | **Monthly budget** | Same layout as the sheet: group → envelope: %, Assigned, Spent, Available, progress bar; header: Income, Assigned, Spent, Leftover; regular/funds split; warning if Σ% ≠ 100 |
 | S4 | **Funds** | Per fund: balance, target, % reached, pour percentage, history of movements and spending |
-| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; BNPL due soon; this month's recurring bills (checkbox paid) |
+| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment |
 | S6 | **Month close** | Wizard: net result → choose an option (§3.5) → preview fund balances → Confirm |
 | S7 | **Insights** | Spending by envelope (this month vs 3-month avg), burn rate, saving rate |
 | S8 | **Settings** | Envelopes/groups, fund targets and pour percentages, month-close defaults, accounts, templates, rules, API token for Shortcuts, export CSV |
