@@ -6,4 +6,6 @@ export {
   EnvelopeSchema,
   type FundSettingsInput,
   FundSettingsInputSchema,
+  type SetBalanceInput,
+  SetBalanceSchema,
 } from "./schema";

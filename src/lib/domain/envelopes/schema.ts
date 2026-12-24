@@ -32,3 +32,7 @@ export const FundSettingsInputSchema = z.object({
   pourPct: PctSchema,
 });
 export type FundSettingsInput = z.input<typeof FundSettingsInputSchema>;
+
+/** Sets the current balance of a fund or an account, for example when starting to use the app. */
+export const SetBalanceSchema = z.object({ id: z.uuid(), balance: VndSchema });
+export type SetBalanceInput = z.input<typeof SetBalanceSchema>;

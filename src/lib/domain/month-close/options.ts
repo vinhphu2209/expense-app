@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { VndSchema } from "../money";
 import { MonthKeySchema } from "../time";
 
 /** What to do with funds that have reached their target (ADR-0018). */
@@ -15,11 +16,12 @@ export const OverspendOptionSchema = z.discriminatedUnion("kind", [
 ]);
 export type OverspendOption = z.infer<typeof OverspendOptionSchema>;
 
-/** `expectedNet` is the result the user saw; closing fails if the numbers changed since. */
+/** `expected…` is what the user saw in the preview; closing fails if the numbers changed since. */
 export const CloseMonthSchema = z.object({
   month: MonthKeySchema,
   surplus: SurplusOptionSchema,
   overspend: OverspendOptionSchema.nullable(),
-  expectedNet: z.number().int(),
+  expectedNet: VndSchema,
+  expectedFunds: z.array(z.object({ envelopeId: z.uuid(), before: VndSchema })).max(100),
 });
 export type CloseMonthInput = z.input<typeof CloseMonthSchema>;
