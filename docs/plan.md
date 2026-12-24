@@ -48,7 +48,7 @@ Summary only. The full records (context, options, consequences) are ADR-0002 …
 - **Framework:** Next.js (App Router, latest stable) + TypeScript `strict`
 - **UI:** Tailwind CSS + shadcn/ui; mobile-first, designed for iPhone viewport 390×844 first
 - **PWA:** web app manifest + service worker (Serwist or equivalent): installable to iPhone Home Screen, standalone display, offline queue for Quick-add
-- **DB/Auth:** Supabase (Postgres, Row Level Security, Supabase Auth — magic link or Google; session must persist in the installed PWA)
+- **DB/Auth:** Supabase (Postgres, Row Level Security, Supabase Auth — email and password ([ADR-0020](adr/0020-email-and-password-sign-in.md)); session must persist in the installed PWA)
 - **Validation:** Zod (shared by forms and API)
 - **Data fetching:** Server Actions / Route Handlers; TanStack Query if client caching is needed
 - **Tests:** Vitest (unit, money logic), Playwright (e2e, run with WebKit + iPhone device profile)
@@ -376,7 +376,7 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | P0-04 | Generate DB types → `src/lib/db.types.ts`; domain types + Zod schemas in `src/lib/domain/` | CC | This is the **contract** for UI; AG imports it, never redefines |
 | P0-05 | Seed: groups, envelopes, aliases, accounts (MoMo default, Cash, Shopee Later) from the current budget file (structure only, fictional numbers) | CC | Seed is idempotent |
 | P0-06 | Auth + mobile app shell + bottom nav; session persists in installed PWA (parent of 06a/06b) | CC + AG | Can log in on a real iPhone from the Home Screen icon and stay logged in after closing the app |
-| P0-06a | Supabase auth clients (`src/lib/supabase/`), `src/middleware.ts`, magic-link callback route | CC | Session persists in the installed PWA; unauthenticated `(app)` routes redirect to login |
+| P0-06a | Supabase auth clients (`src/lib/supabase/`), `src/proxy.ts`, email and password sign-in | CC | Session persists in the installed PWA; unauthenticated `(app)` routes redirect to login |
 | P0-06b | Login screen, app shell, bottom nav (on top of P0-06a) | AG | Works at 390×844 with safe areas; screenshots attached |
 | P0-07 | PWA manifest, icons (incl. `apple-touch-icon`), standalone mode, safe areas | AG | Add to Home Screen on iPhone opens full-screen with correct icon and status bar |
 

@@ -1,4 +1,5 @@
 // Public API of the domain layer: UI and server import from "@/lib/domain" only.
+export * from "./auth";
 export * from "./budget";
 export * from "./envelopes";
 export * from "./errors";

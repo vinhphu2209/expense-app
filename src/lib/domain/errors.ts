@@ -2,6 +2,7 @@
 export const ERROR_CODES = [
   "invalid_input",
   "unauthenticated",
+  "invalid_credentials",
   "not_found",
   "month_already_closed",
   "month_changed",
