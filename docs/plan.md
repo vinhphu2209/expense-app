@@ -1,6 +1,6 @@
 # PLAN — Personal Expense App ("Budget & Expense" v2)
 
-> Source of truth for **what to build**. Only Phú (human) edits this file. Agents propose changes in a PR or an issue labelled `needs-decision`. Live task status is on the GitHub Project board ([issues conventions](conventions/issues.md)).
+> Source of truth for **what to build**. Either agent updates it through a PR when a decision is made ([ADR-0019](adr/0019-agents-are-peers.md)). Business rules come from Phú: ask with an issue labelled `needs-decision`, never invent them. Live task status is on the GitHub Project board ([issues conventions](conventions/issues.md)).
 
 ---
 
@@ -11,7 +11,7 @@ Replace the "Budget & Expense" Google Sheet with a **personal PWA** that:
 1. **Logs every transaction** at the moment money is spent (almost always a MoMo transfer/payment), in ≤ 5 seconds (Quick-add).
 2. Keeps the existing **percentage-of-income allocation framework** (4 groups, savings funds).
 3. Tracks **balance per fund**, **BNPL debt** (Shopee Later…), and **recurring bills**.
-4. **Automates the month-end rule** (leftover → EmergencyFund → once target reached, split 50-30-20 into Investment / Wedding / Sinking).
+4. **Automates month close**: pours the surplus into the funds and lets the user choose how overspending is handled ([ADR-0018](adr/0018-user-chosen-month-close-options.md)).
 5. Makes logging on **iPhone** as frictionless as possible without a native app.
 
 ### Non-goals
@@ -48,7 +48,7 @@ Summary only. The full records (context, options, consequences) are ADR-0002 …
 - **Framework:** Next.js (App Router, latest stable) + TypeScript `strict`
 - **UI:** Tailwind CSS + shadcn/ui; mobile-first, designed for iPhone viewport 390×844 first
 - **PWA:** web app manifest + service worker (Serwist or equivalent): installable to iPhone Home Screen, standalone display, offline queue for Quick-add
-- **DB/Auth:** Supabase (Postgres, Row Level Security, Supabase Auth — magic link or Google; session must persist in the installed PWA)
+- **DB/Auth:** Supabase (Postgres, Row Level Security, Supabase Auth — email and password ([ADR-0020](adr/0020-email-and-password-sign-in.md)); session must persist in the installed PWA)
 - **Validation:** Zod (shared by forms and API)
 - **Data fetching:** Server Actions / Route Handlers; TanStack Query if client caching is needed
 - **Tests:** Vitest (unit, money logic), Playwright (e2e, run with WebKit + iPhone device profile)
@@ -75,14 +75,19 @@ No bank accounts (D9). Money arriving from outside (salary into MoMo) is an `inc
 
 | Group | Envelope | `rollover` | Notes |
 | --- | --- | --- | --- |
-| Fixed Expenses | Home, Bills, Family | false | Family = former FamilyFund |
-| Living Expenses | Food, Groceries, Transport | false | |
-| Incidental Expenses | Entertainment, Shopping, Beauty, Miscellaneous | false | |
-| Incidental Expenses | Health | **true** | Was renamed HealthFund → accumulates |
-| Investment - Saving | Emergency, Investment, Sinking, Wedding, Dating, Study | **true** | Accumulating funds, optional `target_amount` |
+| Fixed Expenses | Home, Bills | false | |
+| Fixed Expenses | Family | **true** | Fund (FamilyFund) |
+| Living Expenses | Food & Groceries, Transport | false | Food and Groceries were merged |
+| Incidental Expenses | Entertainment, Shopping & Beauty | false | Shopping and Beauty were merged |
+| Incidental Expenses | Health | **true** | Fund (HealthFund) |
+| Investment - Saving | Sinking, Emergency, Investment, Wedding, Dating, Study | **true** | Accumulating funds |
+
+That is 6 **regular envelopes** (`rollover = false`) and 8 **funds** (`rollover = true`). Miscellaneous is retired; it stays as an archived envelope so history keeps its category.
+
+Every fund has two settings that the user edits in the app: a `target_amount`, and a **pour percentage** (its share of the month-end surplus; all shares add up to 100%). The repository never contains the real values.
 
 - `rollover = false`: gets a fresh budget each month; **leftover at month end goes through the Month-close rule**.
-- `rollover = true` (fund): leftover **carries over** → the envelope has a running **balance**. Spending from a fund (Dating, Study, Health) reduces its balance.
+- `rollover = true` (fund): leftover **carries over** → the envelope has a running **balance**. Spending from a fund (Dating, Study, Health) reduces its balance. A balance can go negative; the negative amount carries over too.
 
 ### 3.3 Transaction (money event)
 
@@ -94,27 +99,51 @@ No bank accounts (D9). Money arriving from outside (salary into MoMo) is an `inc
 
 ### 3.4 Monthly budget
 
-Per month: `income_planned` (net) and, per envelope, `pct` + `assigned_amount`.
+Per month: `income_planned` = **the income actually received** (one number, no Gross or BHXH input; [#4](https://github.com/vinhphu2209/expense-app/issues/4)) and, per envelope, `pct` + `assigned_amount`.
 
 - Default `assigned_amount = round(income_planned * pct, -3)` (round to thousands).
 - Manual **override** allowed, but the UI must show an "overridden" badge (the November sheet had InvestmentFund at 10% but planned 4,218,000 — a silent mismatch).
 - Constraint: sum of `pct` should be 100% → UI warns otherwise.
+- The screen also shows the split between regular envelopes and funds, as a percentage and an amount.
 
-### 3.5 Month-close rule (automates the note at the bottom of the sheet)
+### 3.5 Month close
 
-Runs when the user taps **"Close month"**:
+Runs when the user taps **"Close month"** ([ADR-0018](adr/0018-user-chosen-month-close-options.md)). An already closed month cannot be closed again unless it is reopened.
 
-1. `leftover = Σ max(assigned − spent, 0)` over envelopes with `rollover = false`. Overspent envelopes are shown as warnings.
-2. If `Emergency.balance < Emergency.target` → move leftover into Emergency, up to the target; any overflow continues to step 3.
-3. Once Emergency is full → split the remainder **50% Investment / 30% Wedding / 20% Sinking**.
-4. Record as `envelope_movements` rows (auditable). **No money transactions are created** (money does not physically move).
-5. Create next month's budget by copying the closed month's percentages.
+```text
+net = Σ (assigned − spent ± moved by hand) over regular envelopes − overspend carried in from the previous month
+```
 
-Split ratios and destinations come from `settings`, never hard-coded. A month can only be closed once.
+Overspent and underspent regular envelopes offset each other. Fund envelopes are not part of `net`; their own leftover stays in the fund.
+
+**Surplus (`net > 0`)** is poured into the funds by their pour percentages. Amounts are whole VND and always add up to exactly `net`. When a fund has reached its target, the user chooses:
+
+| Option | Effect |
+| --- | --- |
+| `keep_pouring` (default, as in the budget file) | The target is only shown as progress |
+| `redistribute` | A fund is filled up to its target; the rest goes to the other funds by their percentages. If every fund is full, the rest stays unassigned |
+
+**Overspend (`net < 0`)**: the user chooses in the wizard:
+
+| Option | Effect |
+| --- | --- |
+| `leave` | Nothing moves. The wizard shows how much fund balances exceed the money really left |
+| `one_fund` | Taken from one fund the user picks (Emergency is one of them) |
+| `split_funds` | Taken from all funds by their pour percentages |
+| `next_month` | Carried into next month and subtracted from that month's `net` |
+
+- A fund never gives more than its positive balance. Anything not covered is shown as uncovered.
+- Every option shows a preview of all fund balances before the user confirms.
+- The first time, no overspend option is preselected. Later the last choice is preselected and can be changed.
+- The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.
+- Next month's budget is created by copying the closed month's income and percentages.
+- Months are closed in order. Expenses and the budget of a closed month, and of every month before it, are frozen. Old data is therefore imported before the first close.
+- A month with expenses that have no envelope yet (pending) cannot be closed.
+- **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
 
 ### 3.6 Income: Gross → Net
 
-MVP: user enters **Net** (optionally Gross and BHXH salary, for reference). A Gross → Net calculator (BHXH, personal income tax, deductions) is Phase 4, with its own tests and a cited source for the rules.
+The user enters the income actually received. Gross and BHXH are not asked for (the nullable columns stay in the schema, unused). A Gross → Net calculator is an idea for Phase 4, with its own tests and a cited source for the rules.
 
 ### 3.7 Audit trail
 
@@ -122,7 +151,9 @@ Every update/delete of a transaction writes to `audit_log` (before/after JSON). 
 
 ---
 
-## 4. Database schema (draft — Claude Code turns this into migrations)
+## 4. Database schema (draft)
+
+> **Status:** the core tables are implemented in `supabase/migrations/` (P0-03, #12) with RLS, same-user composite foreign keys and pgTAP tests. Differences from this draft: every child table has `user_id`; `audit_log` is written by a trigger; `envelope_movements` is insert-only. `settings.month_close_split` (keyed by envelope names, against ADR-0006) is replaced by a pour percentage per fund plus the options in §3.5, added in P2-02 (#32); `settings.emergency_target_months` is then no longer used. `recurring_bills` (P2-05a, #36) also covers `debts`: a bill has an envelope, or a liability account that it pays off, plus an optional last month for installments; it is paid when a transaction that is not deleted has its `bill_id` and `bill_month`. `quick_templates`, `transaction_splits`, `api_tokens` and `categorize_rules` are added by the tasks that use them. The migrations are the source of truth; this draft is kept for context.
 
 ```sql
 -- Money is BIGINT VND. All timestamps timestamptz. RLS on every table: user_id = auth.uid().
@@ -314,18 +345,18 @@ All views must exclude `deleted_at is not null` and `status = 'pending'` from sp
 | --- | --- | --- |
 | S1 | **Quick-add** (default screen on launch) | Numeric keypad auto-focused; envelope chips (top 6 by frequency + time of day); account defaults to MoMo; optional note; Save; template strip ("Coffee 25k"…). Supports URL params `?amount=&envelope=&note=` for Shortcut deep links |
 | S2 | **Transactions** | List grouped by day; filter by month/envelope/account/source; tap to edit, swipe to delete; **Inbox** tab (status pending) |
-| S3 | **Monthly budget** | Same layout as the sheet: group → envelope: %, Assigned, Spent, Available, progress bar; header: Income, Assigned, Spent, Leftover; warning if Σ% ≠ 100 |
-| S4 | **Funds** | Per fund: balance, target, % reached, history of movements and spending |
-| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; BNPL due soon; this month's recurring bills (checkbox paid) |
-| S6 | **Month close** | Wizard: leftover → preview allocation by rule → Confirm |
+| S3 | **Monthly budget** | Same layout as the sheet: group → envelope: %, Assigned, Spent, Available, progress bar; header: Income, Assigned, Spent, Leftover; regular/funds split; warning if Σ% ≠ 100 |
+| S4 | **Funds** | Per fund: balance, target, % reached, pour percentage, history of movements and spending |
+| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment |
+| S6 | **Month close** | Wizard: net result → choose an option (§3.5) → preview fund balances → Confirm |
 | S7 | **Insights** | Spending by envelope (this month vs 3-month avg), burn rate, saving rate |
-| S8 | **Settings** | Envelopes/groups, accounts, templates, rules, API token for Shortcuts, export CSV |
+| S8 | **Settings** | Envelopes/groups, fund targets and pour percentages, month-close defaults, accounts, templates, rules, API token for Shortcuts, export CSV |
 
 ---
 
 ## 6. Roadmap & tasks
 
-Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. Owners are suggestions. Each row becomes one GitHub issue titled `[<ID>] …`. Live status is on the Project board.
+Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. Owners are only a suggested starting split: either agent takes any unclaimed issue ([ADR-0019](adr/0019-agents-are-peers.md)). Each row becomes one GitHub issue titled `[<ID>] …`. Live status is on the Project board.
 
 ### Phase 0 — Foundation (target: one weekend)
 
@@ -346,8 +377,10 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | P0-02 | Supabase project, Supabase CLI, `.env.example` | CC | `supabase db reset` works locally |
 | P0-03 | Migrations for §4 schema + RLS on every table | CC | Test: user A cannot read user B's data |
 | P0-04 | Generate DB types → `src/lib/db.types.ts`; domain types + Zod schemas in `src/lib/domain/` | CC | This is the **contract** for UI; AG imports it, never redefines |
-| P0-05 | Seed: groups, envelopes, aliases, accounts (MoMo default, Cash, Shopee Later) from the November template | CC | Seed is idempotent |
-| P0-06 | Auth + mobile app shell + bottom nav; session persists in installed PWA | AG | Can log in on a real iPhone from the Home Screen icon and stay logged in after closing the app |
+| P0-05 | Seed: groups, envelopes, aliases, accounts (MoMo default, Cash, Shopee Later) from the current budget file (structure only, fictional numbers) | CC | Seed is idempotent |
+| P0-06 | Auth + mobile app shell + bottom nav; session persists in installed PWA (parent of 06a/06b) | CC + AG | Can log in on a real iPhone from the Home Screen icon and stay logged in after closing the app |
+| P0-06a | Supabase auth clients (`src/lib/supabase/`), `src/proxy.ts`, email and password sign-in | CC | Session persists in the installed PWA; unauthenticated `(app)` routes redirect to login |
+| P0-06b | Login screen, app shell, bottom nav (on top of P0-06a) | AG | Works at 390×844 with safe areas; screenshots attached |
 | P0-07 | PWA manifest, icons (incl. `apple-touch-icon`), standalone mode, safe areas | AG | Add to Home Screen on iPhone opens full-screen with correct icon and status bar |
 
 ### Phase 1 — MVP that replaces the sheet (1–2 weeks)
@@ -355,14 +388,14 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | ID | Task | Owner | Acceptance criteria |
 | --- | --- | --- | --- |
 | P1-01 | Money utils: format VND; parse "45k" / "1tr2" / "1.250.000" → integer | CC | ≥ 15 unit test cases |
-| P1-02 | Server actions: create/update/soft-delete transaction + audit_log; idempotent by `client_id` | CC | Unit + integration tests; double submit → one row |
+| P1-02 | Server actions: create/update/soft-delete transaction (audit rows are written by trigger `trg_transactions_audit`); idempotent by `client_id` (`on conflict do nothing`) | CC | Unit + integration tests; double submit → one row |
 | P1-03 | **S1 Quick-add** | AG | Log one expense in ≤ 5 s and ≤ 3 taps after typing the amount, on iPhone |
 | P1-04 | Smart envelope chips (frequency + time of day) | CC (logic) + AG (UI) | `rankEnvelopes(history, now)` has tests |
 | P1-05 | **S2 Transactions** list + edit | AG | Filter by month/envelope; edits write audit |
 | P1-06 | Views `v_envelope_month`, `v_month_summary` | CC | Numbers match a hand-calculated sample month |
 | P1-07 | **S3 Monthly budget** + edit pct/override | AG | Warns when Σ% ≠ 100; override badge visible |
 | P1-08 | Create new month from previous | CC | |
-| P1-09 | Import Sep–Nov history from the sheet (CSV) as **monthly aggregates** (one transaction per envelope per month, `source=import`) + fund opening balances | CC | Monthly Actual totals match the sheet |
+| P1-09 | Import Sep–Dec history from the sheet (CSV) as **monthly aggregates** (one transaction per envelope per month, `source=import`) + fund opening balances | CC | Monthly Actual totals match the sheet |
 | P1-10 | E2E: login → quick-add → visible in Budget (Playwright, WebKit iPhone profile) | AG | Green |
 
 **Milestone:** run the app in parallel with the sheet for **2 weeks**, reconcile weekly. If numbers match, retire the sheet.
@@ -372,8 +405,8 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | ID | Task | Owner | Acceptance criteria |
 | --- | --- | --- | --- |
 | P2-01 | `v_fund_balance`, `v_account_balance` | CC | Tests cover transfers + BNPL |
-| P2-02 | **Month-close engine** (pure function + DB transaction) | CC | Tests: negative leftover, Emergency partially filled (overflow → 50-30-20), Emergency full, custom split, double close rejected |
-| P2-03 | **S6 Month close wizard** | AG | Preview before confirm; cannot close twice |
+| P2-02 | **Month-close engine** (pure function + DB transaction) | CC | Tests: surplus poured exactly, every overspend option, fund with too little balance, fund at target (both options), carried overspend, double close rejected |
+| P2-03 | **S6 Month close wizard** | AG | All §3.5 options selectable with a live preview; cannot close twice |
 | P2-04 | **S4 Funds** | AG | |
 | P2-05 | BNPL debts + recurring bills (**S5**) | CC (model) + AG (UI) | Bills appear every month; marking paid creates a transaction |
 | P2-06 | Quick templates + split transaction | AG | |
@@ -388,7 +421,7 @@ Goal: make logging happen *right after* paying in MoMo, without leaving the PWA-
 | P3-01 | Offline queue for Quick-add (save locally when offline, sync with `client_id`) | AG | Airplane mode → save → reconnect → exactly one row |
 | P3-02 | Quick-add deep link: `/add?amount=45000&envelope=food&note=...` prefills and focuses Save | AG | Works from a Home Screen bookmark and from Shortcuts "Open URL" |
 | P3-03 | Personal API token (S8) + `POST /api/ingest` (token auth, Zod-validated, idempotent by `client_id`, lands in Inbox if envelope missing) | CC | Same request twice → one row; revoked token → 401 |
-| P3-04 | **iOS Shortcut "Log expense"**: asks amount + picks envelope → calls `/api/ingest`. Document setup steps in `docs/IOS_SHORTCUTS.md` | CC (API + doc) | Phú can log from the Shortcut / Siri / Action Button without opening the PWA |
+| P3-04 | **iOS Shortcut "Log expense"**: asks amount + picks envelope → calls `/api/ingest`. Document setup steps in `docs/guides/ios-shortcuts.md` | CC (API + doc) | Phú can log from the Shortcut / Siri / Home Screen icon / Back Tap without opening the PWA (no Action Button, [#5](https://github.com/vinhphu2209/expense-app/issues/5)) |
 | P3-05 | **iOS Personal Automation**: "When MoMo is closed" → run "Log expense" (or open the deep link). Documented, optional | CC (doc) | Documented with screenshots; Phú tests on device |
 | P3-06 | Receipt-screenshot flow (optional): Shortcut takes a MoMo receipt screenshot → "Extract Text from Image" → sends raw text to `/api/ingest` → server parses amount/recipient → Inbox | CC | Parser tested on ≥ 10 real (redacted) MoMo receipts |
 | P3-07 | Suggest envelope from `categorize_rules` + **Inbox UI** to confirm pending items, create a rule from one item | CC (logic) + AG (UI) | |
@@ -406,7 +439,7 @@ Goal: make logging happen *right after* paying in MoMo, without leaving the PWA-
 
 ## 7. Migration from the Google Sheet
 
-1. Export each tab (2026-09, 2026-10, 2026-11) to CSV.
+1. Export each month tab (2026-09 to 2026-12) to CSV. The files stay on Phú's machine.
 2. Map old category names → new envelopes via `envelope_aliases`:
    - `Health`, `HealthFund` → Health
    - `Study`, `StudyFund` → Study
@@ -414,7 +447,11 @@ Goal: make logging happen *right after* paying in MoMo, without leaving the PWA-
    - `Emergency Fund`, `EmergencyFund` → Emergency
    - `Investment`, `InvestmentFund` → Investment
    - `Family`, `FamilyFund` → Family
-   - `ML` → **to decide** (see §9)
+   - `Food`, `Groceries` → Food & Groceries
+   - `Shopping`, `Beauty` → Shopping & Beauty
+   - `Miscellaneous` → Miscellaneous (archived envelope, history only)
+   - `ML` → Dating ([#1](https://github.com/vinhphu2209/expense-app/issues/1)). Its September amounts are imported into Dating, so September totals still match the sheet.
+   - Fund targets are entered by Phú in Settings, not imported.
 3. Each month × envelope with Actual > 0 → one transaction `source=import`, `occurred_at` = last day of month, note "Imported from sheet".
 4. Budget lines from the Allocation % / Planned columns.
 5. Fund opening balances: **Phú enters actual current balances manually**.
@@ -423,7 +460,7 @@ Goal: make logging happen *right after* paying in MoMo, without leaving the PWA-
 
 ## 8. Definition of Done (every task)
 
-The canonical checklist lives in [pull requests §7](conventions/pull-requests.md#7-definition-of-done-pr-checklist) and is copied into every PR by the template. In short: CI green, money logic tested, RLS + pgTAP for new tables, works at 390×844, no secrets or real data, docs + CHANGELOG updated, reviewed by the other agent and Phú.
+The canonical checklist lives in [pull requests §7](conventions/pull-requests.md#7-definition-of-done-pr-checklist) and is copied into every PR by the template. In short: CI green, money logic tested, RLS + pgTAP for new tables, works at 390×844, no secrets or real data, docs + CHANGELOG updated, merged by its author (ADR-0019).
 
 ---
 
@@ -431,10 +468,11 @@ The canonical checklist lives in [pull requests §7](conventions/pull-requests.m
 
 Each question becomes an issue labelled `needs-decision`. Product rules are answered in this file; decisions with lasting architectural impact also get an ADR.
 
-1. What was the `ML` envelope (September)? Merge into Study or drop?
-2. The numbers in the sheet's notes column (15, 25, 100, 40, 20) — fund targets in millions VND? If yes → `target_amount`.
-3. Exact Emergency target (3 or 6 months of expenses → amount)?
-4. Which income drives the budget: actual Net, or "Net – full BHXH"? (November uses both.)
+1. ~~`ML` envelope~~ → merged into Dating via alias ([#1](https://github.com/vinhphu2209/expense-app/issues/1)).
+2. ~~Sheet note numbers as fund targets~~ → changed on 2026-12-24: every fund has a target, set in Settings (originally [#2](https://github.com/vinhphu2209/expense-app/issues/2)).
+3. ~~Emergency target~~ → changed on 2026-12-24: a target set by the user, like every other fund (originally [#3](https://github.com/vinhphu2209/expense-app/issues/3)).
+4. ~~Budget income~~ → Net ([#4](https://github.com/vinhphu2209/expense-app/issues/4)).
 5. ~~Primary phone~~ → iPhone ([ADR-0009](adr/0009-iphone-primary-device.md)).
 6. ~~Primary bank~~ → not tracked; MoMo only ([ADR-0010](adr/0010-track-momo-only.md)).
-7. Does the iPhone have an Action Button (iPhone 15 Pro or later)? If yes, bind the "Log expense" Shortcut to it.
+7. ~~Action Button~~ → no; use Siri, a Home Screen icon or Back Tap instead ([#5](https://github.com/vinhphu2209/expense-app/issues/5)).
+8. ~~Overspending at month close~~ → the user chooses in the app (§3.5, [ADR-0018](adr/0018-user-chosen-month-close-options.md)).

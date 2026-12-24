@@ -35,9 +35,11 @@ Each issue has exactly one `type:`, at least one `area:` and exactly one `agent:
 | --- | --- |
 | Type | `type:feature`, `type:bug`, `type:chore`, `type:docs`, `type:refactor`, `type:test` |
 | Area | `area:db`, `area:domain`, `area:money`, `area:api`, `area:ui`, `area:pwa`, `area:auth`, `area:ci`, `area:docs` |
-| Owner | `agent:claude-code`, `agent:antigravity`, `agent:human` |
+| Agent | `agent:claude-code`, `agent:antigravity`, `agent:human` |
 | Priority | `priority:high`, `priority:normal` (default when absent), `priority:low` |
 | Flow | `blocked`, `needs-decision`, `db:migration`, `do-not-merge`, `good-first-issue` |
+
+The `agent:` label shows who is working on the issue. Before it is claimed, it is only a suggestion: either agent may take it with a `Claimed by: <agent>` comment and swap the label.
 
 ## 4. Milestones
 
@@ -51,9 +53,9 @@ Project: **Expense App Roadmap** (GitHub Projects, board view).
 | Column | Meaning | Moves when |
 | --- | --- | --- |
 | Backlog | Exists, not ready | Issue created |
-| Ready | Meets Definition of Ready (§6) | Phú moves it |
-| Planning | Owner is writing the plan in the issue | Agent runs `/next-task` or `/next-ui-task` |
-| In progress | Branch exists, draft PR open | Phú approves the plan |
+| Ready | Meets Definition of Ready (§6) | Any agent moves it |
+| Planning | Owner is writing the plan in the issue | Agent claims it with `/next-task` |
+| In progress | Branch exists, draft PR open | Plan posted |
 | In review | PR ready for review | PR marked *Ready* |
 | Done | PR merged | Automatic on merge |
 
@@ -70,7 +72,7 @@ An issue can move to **Ready** when it has:
 
 ## 7. Plans live in the issue
 
-Before coding, the owner posts its implementation plan as an **issue comment** headed `## Plan`. It covers files, signatures, test cases and risks. Phú approves by replying `Plan approved` (or edits it). This keeps the reasoning public and attached to the work.
+Before coding, the owner posts its implementation plan as an **issue comment** headed `## Plan`. It covers files, signatures, test cases and risks. Nobody has to approve it ([ADR-0019](../adr/0019-agents-are-peers.md)). Business questions in a plan go to Phú with `needs-decision`. This keeps the reasoning public and attached to the work.
 
 ## 8. Dependencies
 

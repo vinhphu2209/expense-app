@@ -11,8 +11,8 @@ This repo uses **GitFlow**. Every change reaches `main` through a pull request, 
 
 | Branch | Purpose | Deploys to | Who merges into it | Protected |
 | --- | --- | --- | --- | --- |
-| `main` | Production. Every commit is a released version with a tag `vX.Y.Z`. | **prod** | Phú, only from `release/*` or `hotfix/*` | Yes |
-| `develop` | Integration branch. Always deployable to UAT. | **uat** | Phú, from short-lived branches | Yes |
+| `main` | Production. Every commit is a released version with a tag `vX.Y.Z`. | **prod** | Either agent, only from `release/*` or `hotfix/*`, after Phú's UAT acceptance | Yes |
+| `develop` | Integration branch. Always deployable to UAT. | **uat** | The PR's author, from short-lived branches, when [pull requests §6](pull-requests.md#6-merge-rules) is met | Yes |
 
 Never commit directly to `main` or `develop`. Never force-push them. Never delete them.
 
@@ -51,7 +51,7 @@ Rules:
 | `release/0.2.0` | `release/v0.2.0` | No `v` in branch names (tags only) |
 | `hotfix/0.2.1` | `hotfix/31-month-bug` | Hotfix branches are named after the version |
 
-Agent ownership is **not** encoded in the branch name. It lives on the issue and PR as a label (`agent:claude-code`, `agent:antigravity`, `agent:human`). See [issues](issues.md#3-labels).
+The agent working on it is **not** encoded in the branch name. It lives on the issue and PR as a label (`agent:claude-code`, `agent:antigravity`, `agent:human`). See [issues](issues.md#3-labels).
 
 ---
 
@@ -92,7 +92,7 @@ gh pr ready
 
 After merge, the head branch is deleted automatically (repo setting). Locally: `git switch develop && git pull --ff-only && git branch -d feature/14-quick-add-screen`.
 
-**Force-push rule:** you may `--force-with-lease` your own branch **until review starts**. After the first review comment, push new commits only, so the reviewer can see what changed. The squash merge cleans up history anyway.
+**Force-push rule:** you may `--force-with-lease` your own branch until someone else comments on or works in it. After that, push new commits only. The squash merge cleans up history anyway.
 
 ### 4.2 Release
 
@@ -122,8 +122,9 @@ While `release/0.2.0` is open:
 When UAT passes:
 
 ```bash
-# 4. Merge release → main with a MERGE COMMIT (Phú, in the GitHub UI or:)
-gh pr merge <release-pr> --merge
+# 4. Merge release → main with a MERGE COMMIT (after Phú's UAT acceptance comment
+#    on the release PR)
+/merge <release-pr>
 
 # 5. Tag main and publish the GitHub Release
 git switch main && git pull --ff-only
@@ -135,7 +136,7 @@ gh release create v0.2.0 --title "v0.2.0" --notes-from-tag   # or paste the CHAN
 git switch -c chore/back-merge-0.2.0 main
 git push -u origin chore/back-merge-0.2.0
 gh pr create --base develop --title "chore(release): back-merge v0.2.0 into develop" --body "Back-merge after release v0.2.0."
-gh pr merge --merge
+/merge <back-merge-pr>
 ```
 
 The tag push triggers the production deployment (database migrations first, then the app), gated by the `production` GitHub Environment. See [environments §3](../operations/environments.md#3-deployment-pipeline).
@@ -156,7 +157,14 @@ gh pr create --base main --title "fix(budget): month boundary in Asia/Ho_Chi_Min
 ```
 
 Then repeat steps 4–6 of §4.2: merge commit into `main` → tag `v0.2.1` → back-merge into `develop`.
-If a `release/*` branch is open, also back-merge the hotfix into that release branch.
+If a `release/*` branch is open, also back-merge the hotfix into that release branch:
+
+```bash
+git switch -c chore/back-merge-0.2.1-release main
+git push -u origin chore/back-merge-0.2.1-release
+gh pr create --base release/0.3.0 --title "chore(release): back-merge v0.2.1 into release/0.3.0" --body "Back-merge of hotfix v0.2.1."
+/merge <back-merge-pr>    # merge commit; exempt from review when conflict-free
+```
 
 ---
 
@@ -166,7 +174,7 @@ If a `release/*` branch is open, also back-merge the hotfix into that release br
 | --- | --- | --- |
 | short-lived → `develop` / `release/*` | Squash | One commit per issue on `develop`; the PR title becomes the commit message, so `develop` reads like a changelog. |
 | `release/*` / `hotfix/*` → `main` | Merge commit | Keeps the release as one visible unit on `main`, and keeps commit SHAs identical so back-merging is conflict-free. |
-| `main` → `develop` back-merge | Merge commit | Brings the version bump + hotfixes back without rewriting history. |
+| Back-merge (`main` or `chore/back-merge-*` → `develop` or `release/*`) | Merge commit | Brings the version bump + hotfixes back without rewriting history. |
 
 Rebase-merge is disabled in repo settings.
 
@@ -188,12 +196,15 @@ Full details, secrets and caveats: [operations/environments.md](../operations/en
 
 ## 7. Repository settings that enforce this
 
-Configured in GitHub → Settings (record any change in the ADR log):
+Configured in GitHub → Settings (record any change in the ADR log). Current state as of 2026-11-15 (issue #6):
 
-- **Merge buttons:** allow *Squash* and *Merge commit*, disable *Rebase*. Squash commit message = "Pull request title and description".
+- **Default branch:** `develop` (new PRs target it by default).
+- **Merge buttons:** allow *Squash* and *Merge commit*, disable *Rebase*. Squash and merge commit message = PR title + description.
 - **Automatically delete head branches:** on.
-- **Ruleset `main`:** require PR; require status checks `ci / check`, `ci / pr-title`; block force pushes and deletion; allowed merge method = merge commit.
-- **Ruleset `develop`:** require PR; require status checks `ci / check`, `ci / pr-title`; block force pushes and deletion; allowed merge method = squash (merge commit allowed only for back-merges).
-- **Ruleset `release/**`, `hotfix/**`:** require PR for incoming changes; block force pushes.
-- **Tag ruleset `v*`:** only Phú can create; tags cannot be deleted or moved.
+- **Ruleset `main`:** require PR (all review threads resolved); block force pushes and deletion; allowed merge method = merge commit.
+- **Ruleset `develop`:** require PR (all review threads resolved); block force pushes and deletion; allowed merge methods = squash, merge commit (merge commit only for back-merges, by convention).
+- **Ruleset `release and hotfix`** (`release/**`, `hotfix/**`): block force pushes. Direct pushes are allowed so the version-bump commit can be made on the branch; fixes still arrive through `bugfix/` PRs by convention.
+- **Tag ruleset `version tags`** (`v*`): creation, update and deletion blocked for everyone except repository admins (Phú).
+- **Required status checks:** `check` and `db` (workflow `ci.yml`) and `pr-title` (workflow `pr-title.yml`), GitHub Actions, on the `main` and `develop` rulesets, added in P0-00b (#9); `db` added in P0-02 (#10). New CI jobs that must gate merges are added to the rulesets in the PR that creates them.
+- **Security:** secret scanning, push protection, Dependabot alerts + security updates, private vulnerability reporting: on.
 - **Required approvals: 0.** This is a solo repo: GitHub does not let an author approve their own PR, and both agents act through Phú's account. Review is enforced by the process in [pull-requests.md](pull-requests.md#5-review-process) instead.

@@ -69,16 +69,9 @@ expense-app/
 └── .editorconfig  .gitattributes  .gitignore  .env.example
 ```
 
-### 1.1 Ownership
+### 1.1 Who may edit what
 
-| Path | Owner | Others may |
-| --- | --- | --- |
-| `supabase/**`, `src/lib/domain/**`, `src/server/**`, `src/app/api/**`, `src/lib/supabase/**`, `src/middleware.ts`, `src/env.ts` | Claude Code | Request changes in an issue or PR comment |
-| `src/app/(app)/**`, `src/app/(auth)/**` pages/layouts, `src/components/**`, `src/hooks/**`, `public/**`, `src/app/manifest.ts`, service worker, `tests/e2e/**`, `docs/screens/**` | Antigravity | Request changes |
-| `AGENTS.md`, `CLAUDE.md`, `.agents/rules/**`, `docs/plan.md`, `docs/adr/**`, `docs/conventions/**` | Phú | Propose changes in a PR; Phú merges |
-| `package.json`, lockfile, root config files, `.github/**` | Shared | Any change explained in the PR's *Changes* section |
-
-Security-sensitive code (`auth`, Supabase clients, middleware, `env.ts`) is owned by Claude Code, even when a UI task needs it.
+Both agents may edit every path ([ADR-0019](../adr/0019-agents-are-peers.md)). To avoid collisions, claim the issue first and stay within its scope. Explain changes to `package.json`, the lockfile and root config files in the PR's *Changes* section.
 
 ---
 
@@ -106,7 +99,7 @@ Security-sensitive code (`auth`, Supabase clients, middleware, `env.ts`) is owne
 | ADRs | `NNNN-<kebab-title>.md` | `0004-money-as-integer-vnd.md` |
 | Screenshots | `docs/screens/<plan-id>-<screen>-<state>.png` | `P1-03-quick-add-empty.png` |
 | Icons | `public/icons/icon-<size>.png`, `apple-touch-icon.png` | `icon-512.png` |
-| Env vars | `SCREAMING_SNAKE_CASE`; `NEXT_PUBLIC_` **only** for values safe in the browser | `SUPABASE_SERVICE_ROLE_KEY` |
+| Env vars | `SCREAMING_SNAKE_CASE`; `NEXT_PUBLIC_` **only** for values safe in the browser | `SUPABASE_SECRET_KEY` |
 
 General rules:
 
@@ -123,7 +116,7 @@ Each recipe lists **location → name → skeleton → checklist**. Agents must 
 
 ### 3.1 Domain module (types + Zod + pure functions)
 
-Owner: Claude Code. Location: `src/lib/domain/<module>/`.
+Location: `src/lib/domain/<module>/`.
 
 ```text
 src/lib/domain/transactions/
@@ -160,7 +153,7 @@ Checklist:
 
 ### 3.2 Server Action
 
-Owner: Claude Code. Location: `src/server/actions/<module>.ts`. One file per domain module.
+Location: `src/server/actions/<module>.ts`. One file per domain module.
 
 ```ts
 // src/server/actions/transactions.ts
@@ -191,7 +184,7 @@ Checklist:
 
 ### 3.3 Route Handler (HTTP API)
 
-Owner: Claude Code. Location: `src/app/api/<resource>/route.ts`.
+Location: `src/app/api/<resource>/route.ts`.
 
 Checklist:
 
@@ -203,7 +196,7 @@ Checklist:
 
 ### 3.4 Page / screen
 
-Owner: Antigravity. Location: `src/app/(app)/<route>/page.tsx`.
+Location: `src/app/(app)/<route>/page.tsx`.
 
 ```text
 src/app/(app)/transactions/
@@ -222,7 +215,7 @@ Checklist:
 
 ### 3.5 Feature component
 
-Owner: Antigravity. Location: `src/components/<feature>/<component-name>.tsx`.
+Location: `src/components/<feature>/<component-name>.tsx`.
 
 ```tsx
 // src/components/quick-add/envelope-chips.tsx
@@ -258,7 +251,7 @@ Location: `src/hooks/use-<name>.ts` for shared hooks, or `src/components/<featur
 
 ### 3.8 Database migration
 
-Owner: Claude Code. **Always** created with the CLI. Never create migration files by hand.
+**Always** created with the CLI. Never create migration files by hand.
 
 ```bash
 supabase migration new create_transactions     # → supabase/migrations/20261120093000_create_transactions.sql

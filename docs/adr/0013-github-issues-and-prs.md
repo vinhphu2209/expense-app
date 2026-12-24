@@ -4,6 +4,7 @@
 - **Date:** 2026-11-15
 - **Deciders:** Phú
 - **Supersedes:** the file-based workflow (`docs/TASKS.md`, `docs/HANDOFF.md`, `docs/DECISIONS.md`)
+- **Amended by:** [ADR-0019](0019-agents-are-peers.md) (no plan approval, no assigned reviewer, authors merge)
 - **Related:** [issues](../conventions/issues.md), [pull requests](../conventions/pull-requests.md)
 
 ## Context
@@ -23,4 +24,4 @@ We will track tasks in **GitHub Issues** (with templates, labels and milestones)
 - ✅ No merge conflicts on shared tracking files.
 - ✅ Reviews sit next to the diff and the CI results, and the history is public for the portfolio.
 - ⚠️ Agents need the `gh` CLI and network access to read tasks.
-- ⚠️ GitHub doesn't let an account approve its own PR, so the review verdict is a convention, not a GitHub status (see [pull requests §5.2](../conventions/pull-requests.md#52-how-a-review-is-posted)).
+- ⚠️ GitHub doesn't let an account approve its own PR, so the review verdict is a convention, not a GitHub status (see [pull requests §5](../conventions/pull-requests.md#5-checking-the-work)).

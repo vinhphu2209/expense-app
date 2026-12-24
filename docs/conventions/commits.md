@@ -55,7 +55,7 @@ Pick exactly one from this list. To add a scope, change this file in a `docs/` P
 | `ui` | Shared components, design tokens, layout shell |
 | `e2e` | Playwright tests and fixtures |
 | `ci` | Workflows, repo automation |
-| `deps` | Dependency updates (Dependabot uses this) |
+| `deps` | Dependency updates. Dependabot uses it (`build(deps): Bump …`, `ci(deps): Bump …`); its capitalized "Bump" headers are the one exception to the lowercase rule, allowed by `commitlint.config.mjs` |
 | `docs` | General documentation |
 | `adr` | Architecture Decision Records |
 | `release` | Version bumps, changelog, back-merges |
@@ -124,7 +124,7 @@ Transparency matters in a public portfolio repo: every commit made by an agent s
 
 - Claude Code appends: `Co-Authored-By: Claude <noreply@anthropic.com>` (the exact model name may appear).
 - Antigravity appends: `Assisted-by: Antigravity` (it has no official no-reply address, so a plain trailer is used instead of a fake email).
-- The squash commit on `develop` must keep these trailers. GitHub pre-fills `Co-Authored-By` lines from branch commits; Phú copies any `Assisted-by` line into the squash message when merging.
+- The squash commit on `develop` must keep these trailers. GitHub pre-fills `Co-Authored-By` lines from branch commits; whoever merges copies any `Assisted-by` line into the squash message.
 
 ---
 

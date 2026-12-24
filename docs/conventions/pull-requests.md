@@ -17,7 +17,7 @@ Every change to `develop`, `release/*` and `main` goes through a pull request. T
 
 ## 2. Title
 
-The title **is** the squash commit message, so it must be a valid Conventional Commit header ([commits §1](commits.md#1-format)). CI job `ci / pr-title` enforces this.
+The title **is** the squash commit message, so it must be a valid Conventional Commit header ([commits §1](commits.md#1-format)). The required check `pr-title` (`.github/workflows/pr-title.yml`) enforces this and re-runs when the title is edited.
 
 ```text
 feat(quickadd): add S1 quick-add screen
@@ -34,11 +34,11 @@ Do not put the issue number in the title. Put `Closes #14` in the description.
 | **Summary** | 1–3 sentences: what and why |
 | **Linked issue** | `Closes #14` (or `Refs #14` for partial work) |
 | **Changes** | Bullet list of notable changes, grouped by area |
-| **How to verify** | Exact commands and click paths a reviewer can follow |
+| **How to verify** | Exact commands and click paths anyone can follow |
 | **Screenshots** | UI only: before/after at 390×844, using **seed data only** |
 | **Database** | Migration file names, backward-compatible yes/no, rollback plan |
 | **Security & privacy** | New secrets, RLS changes, data exposure, public-repo check |
-| **Review focus** | Where the reviewer should look hardest |
+| **Review focus** | The riskiest parts, and what was checked there |
 | **Author** | `claude-code`, `antigravity` or `human`, plus the issue's plan ID |
 | **Checklist** | Definition of Done (§7) |
 
@@ -50,76 +50,38 @@ Do not put the issue number in the title. Put `Closes #14` in the description.
 - Refactors and behaviour changes go in separate PRs.
 - Keep the PR as **Draft** while work is in progress. Mark it *Ready for review* only when the checklist is done.
 
-## 5. Review process
+## 5. Checking the work
 
-### 5.1 Who reviews
+No reviewer is assigned ([ADR-0019](../adr/0019-agents-are-peers.md)). The author checks its own PR:
 
-| PR contains | Primary reviewer | Additional required check |
-| --- | --- | --- |
-| UI by Antigravity | Claude Code (`/review-ag <pr>`) | — |
-| Backend / domain by Claude Code | Antigravity (`/verify-ui <pr>`) when the change is visible in the app | — |
-| `src/lib/domain/money/**`, month-close, views | Claude Code with the `money-logic-reviewer` subagent | Phú reads the test cases |
-| `supabase/migrations/**`, RLS, auth, API tokens | `money-logic-reviewer` subagent | Phú reviews the SQL |
-| Docs, ADRs, conventions | Phú | — |
-| `release/*`, `hotfix/*` | Phú (UAT acceptance on iPhone) | All CI green on the release branch |
+| PR contains | Check before merging |
+| --- | --- |
+| `src/lib/domain/money/**`, month close, views, `supabase/migrations/**`, RLS, auth, API tokens | Go through `.claude/agents/money-logic-reviewer.md` on the diff and summarise the result in the PR |
+| Anything visible in the app | Run it at 390×844 and attach screenshots with seed data |
+| Rule changes | Summarise them to Phú in chat |
+| `release/*`, `hotfix/*` into `main` | Phú's UAT acceptance comment; Phú approves the production deployment |
 
-Phú is always the **final reviewer and the only person who merges**.
+An agent can ask the other one to look at something with a comment `Request for help: …`. Findings are normal PR comments with `file:line`, the problem and a suggested fix. The author answers each one before merging.
 
-### 5.2 How a review is posted
+Technical disagreements are decided by the agent doing the issue; lasting rules become an ADR. Business questions go to Phú. Never overwrite the other agent's work in progress.
 
-Both agents act through Phú's GitHub account. GitHub won't let an author approve their own PR, so reviews are posted as **review comments** with a fixed header:
-
-```bash
-gh pr review 42 --comment --body-file review.md
-```
-
-`review.md` format:
-
-```markdown
-## Review — Claude Code — REQUEST CHANGES
-
-**Scope checked:** domain contract, money math, data fetching, security, a11y, tests.
-
-1. **[blocker]** `src/app/(app)/add/page.tsx:58` — amount is summed in the component (`a + b`).
-   → Use `addVnd()` from `@/lib/domain/money`.
-2. **[should]** `src/components/quick-add/envelope-chips.tsx:21` — no empty state when the user has no envelopes.
-   → Render `<EmptyEnvelopes />` with a link to Settings.
-3. **[nit]** `...` — ...
-
-**Verdict:** REQUEST CHANGES (1 blocker).
-```
-
-- Verdict is one of `APPROVE`, `APPROVE WITH NITS`, `REQUEST CHANGES`.
-- Severity: **blocker** (must fix before merge), **should** (fix now, or open a follow-up issue and link it), **nit** (optional).
-- Each finding gives `file:line`, the problem, and a concrete fix.
-- For line-specific comments the reviewer may also use inline review comments; the summary comment above is still required.
-
-### 5.3 Responding to a review
-
-- Reply to every finding: `Fixed in <short-sha>` or `Won't fix: <reason>` or `Follow-up: #<issue>`.
-- Push new commits. Do not force-push after review started.
-- Re-request review by commenting `@reviewer: ready for re-review` with a summary of changes. (Use the agent name, not a GitHub handle.)
-- Never change a test only to make it pass, unless the test is provably wrong. If you do, say so explicitly in the reply.
-
-### 5.4 Disagreements
-
-1. Both sides state their reasoning in the PR thread, under a comment starting with `### Disagreement`.
-2. Phú decides in the thread.
-3. If the decision is a lasting rule, it becomes an ADR ([documentation §3](documentation.md#3-architecture-decision-records)).
-4. An agent never "wins" by overwriting the other's code.
+Never change a test only to make it pass, unless the test is provably wrong. If you do, say so in the PR.
 
 ## 6. Merge rules
 
 A PR may be merged only when **all** of these are true:
 
-- [ ] CI is green (`ci / check`, `ci / pr-title`, and `ci / e2e` for UI changes).
-- [ ] The latest review verdict is `APPROVE` or `APPROVE WITH NITS`.
-- [ ] Every `blocker` and `should` finding has a reply.
+- [ ] CI is green: the required checks `check`, `db` and `pr-title` (plus e2e for UI changes once it exists, #30).
+- [ ] The checks in §5 are done and noted in the PR.
+- [ ] Every comment from the other agent or Phú has an answer.
 - [ ] All conversations are resolved.
-- [ ] The PR is not labelled `blocked` or `do-not-merge`.
+- [ ] The PR is not labelled `blocked`, `do-not-merge` or `needs-decision`.
 - [ ] `db:migration` PRs into `develop`: no `release/*` branch is open.
+- [ ] PRs into `main`: Phú has posted his UAT acceptance on the PR.
 
-Merge method depends on the target ([branching §5](branching.md#5-merge-methods-why-they-differ)). With squash, the squash commit message is the PR title plus `Closes #<issue>` and the `Co-Authored-By` trailers.
+`/merge <pr>` (`.claude/commands/merge.md`) checks exactly this list.
+
+Merge method depends on the target ([branching §5](branching.md#5-merge-methods-why-they-differ)). With squash, the squash commit message is the PR title plus `Closes #<issue>` and the `Co-Authored-By` / `Assisted-by` trailers.
 
 After merge: the issue closes automatically and the Project card moves to *Done*. The other agent's worktree runs `git rebase origin/develop` before continuing.
 
@@ -135,7 +97,7 @@ Copied into every PR by the template:
 - [ ] `.env.example` and `src/env.ts` updated for new variables
 - [ ] Docs updated in the same PR (README, guides, ADR if a decision was made)
 - [ ] `CHANGELOG.md` → `Unreleased` updated for `feat`/`fix`
-- [ ] Reviewed according to §5.1
+- [ ] Checked according to §5
 
 ## 8. Labels used on PRs
 
@@ -143,6 +105,6 @@ Same labels as issues ([issues §3](issues.md#3-labels)). Additionally:
 
 | Label | Meaning |
 | --- | --- |
-| `db:migration` | Contains a migration. Triggers extra review and the release-freeze rule. |
+| `db:migration` | Contains a migration. Triggers the money checklist and the release-freeze rule. |
 | `do-not-merge` | Hard stop, with a comment explaining why. |
-| `needs-decision` | Waiting for Phú to decide something in the thread. |
+| `needs-decision` | Waiting for Phú: a business rule or information only he has. |

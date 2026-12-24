@@ -1,9 +1,10 @@
 # ADR-0015: Split work between two AI agents by ownership boundaries
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0019](0019-agents-are-peers.md)
 - **Date:** 2026-11-15
 - **Deciders:** Phú
-- **Related:** [ai-workflow.md](../ai-workflow.md), [files & folders §1.1](../conventions/files-and-folders.md#11-ownership)
+- **Amended by:** [ADR-0016](0016-claude-code-maintains-definition-files.md) (definition files are maintained by Claude Code); [ADR-0017](0017-claude-code-as-tech-lead.md) (plan approval and merging)
+- **Related:** [ai-workflow.md](../ai-workflow.md), [files & folders §1.1](../conventions/files-and-folders.md)
 
 ## Context
 

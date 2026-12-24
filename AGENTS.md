@@ -1,6 +1,6 @@
 # AGENTS.md — Shared rules for all AI agents (Claude Code, Antigravity)
 
-Owner of this file: Phú (human). Agents must not edit it. Propose changes in a PR comment or an issue labelled `needs-decision`.
+Claude Code and Antigravity are peers with the same role ([ADR-0019](docs/adr/0019-agents-are-peers.md)). Either one edits this file, through a PR.
 This file is short on purpose: it points to the conventions instead of copying them ([documentation §5](docs/conventions/documentation.md#5-agent-context-files)).
 
 ## Project
@@ -9,7 +9,7 @@ Personal expense-tracking PWA for iPhone, replacing the "Budget & Expense" Googl
 
 Read before any task:
 
-1. The GitHub issue for the task (`gh issue view <n> --comments`), including the approved `## Plan`.
+1. The GitHub issue for the task (`gh issue view <n> --comments`), including the `## Plan`.
 2. The `docs/plan.md` sections the issue references.
 3. The ADRs and conventions linked below that relate to the files you will touch.
 
@@ -46,11 +46,24 @@ Next.js (App Router) + TypeScript strict, Tailwind + shadcn/ui, Supabase (Postgr
 
 ## Process (GitFlow + PRs)
 
-- Ownership by path: [files & folders §1.1](docs/conventions/files-and-folders.md#11-ownership). Don't edit paths you don't own; request the change in the issue or PR.
-- Branches: [branching](docs/conventions/branching.md). Work only on your own `feature/|bugfix/|chore/|docs/<issue>-<slug>` branch from `develop`. Never commit to `develop`/`main`, never merge, never tag, never force-push after review started.
+- Take any unclaimed ready issue, in any part of the code. Claim it first: comment `Claimed by: <agent>` and set the `agent:` label. If one agent is busy, the other takes the work.
+- Stopping midway: push the branch and comment `Handover: <done / left / how to run>` on the issue.
+- Branches: [branching](docs/conventions/branching.md). Work only on your own `feature/|bugfix/|chore/|docs/<issue>-<slug>` branch from `develop`. Never commit directly to `develop`/`main`. Never force-push a branch someone else is using.
 - Commits: [commits](docs/conventions/commits.md). Conventional Commits with a scope from the list, plus the AI trailer.
 - New files: follow the matching recipe in [files & folders §3](docs/conventions/files-and-folders.md#3-recipes-creating-a-new-file).
-- PRs and reviews: [pull requests](docs/conventions/pull-requests.md). Fill every template section; post reviews in the fixed format.
-- Start every task by posting a `## Plan` comment on the issue and **wait for `Plan approved`**. This is mandatory for anything touching schema, money logic, auth or CI.
+- PRs and reviews: [pull requests](docs/conventions/pull-requests.md). Fill every template section. The author merges when the merge rules are met; no review is required.
+- Start every task by posting a `## Plan` comment on the issue, then start. No approval is needed.
+- Prefer building an open behaviour question as an **option in the app**. Finishing a complete product comes first.
+- Ask Phú **only** for the items in the table in [ADR-0019](docs/adr/0019-agents-are-peers.md): business rules that can't be an option, information only he has, accounts/secrets, UAT on his iPhone, production approval, destructive changes to real data, starting the other agent's session.
 - Don't change tests to make them pass unless the test is provably wrong; say so in the PR.
-- If blocked or unsure about a business rule, stop and ask (label `needs-decision`). Don't invent rules.
+- If a business rule is unclear and can't be an option, ask (label `needs-decision`) and take another issue meanwhile. Don't invent rules.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
