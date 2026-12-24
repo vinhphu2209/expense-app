@@ -6,3 +6,4 @@ export {
   type UpdateTransactionInput,
   UpdateTransactionSchema,
 } from "./schema";
+export { type TransactionView, TransactionViewSchema } from "./view";
