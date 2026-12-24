@@ -15,8 +15,8 @@
 | Database | Local Supabase (Docker, `supabase start`) · ephemeral Supabase in CI | Supabase project `expense-uat` | Supabase project `expense-prod` |
 | Data | `seed.sql` (fictional) | Set up at first sign-in + test data created by hand (fictional) | Real. **Never copied to other envs.** |
 | Auth ([ADR-0020](../adr/0020-email-and-password-sign-in.md)) | Seeded test user | Email + password, user created in the dashboard, sign-up disabled | Same as uat |
-| Deploy trigger | — | Push to `develop` / `release/*` / `hotfix/*` | Tag `v*` on `main`, manual approval |
-| Migrations applied | `supabase db reset` | CI on push (§4) | CI on tag, after approval (§4) |
+| Deploy trigger | — | Push to `develop` / `release/*` / `hotfix/*` | Tag `v*` on `main`, after Phú's go-ahead in chat |
+| Migrations applied | `supabase db reset` | CI on push (§4) | CI on tag (§4) |
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ GitHub Actions owns deployment order (database first, then app). Vercel's automa
 | `ci.yml` | every PR, push to `develop`/`main` | Job `check`: install → `pnpm check` (typecheck, lint, format, markdownlint, unit) → build (placeholder Supabase env). Job `db`: start Supabase (DB, auth, API) → `db:reset` → pgTAP (`db:test`) → `db:types:check` (generated types match the schema). Added later: integration tests (P1-02), e2e on WebKit iPhone (P1-10) |
 | `pr-title.yml` | PR opened, edited, synchronized | commitlint on the PR title (re-runs on title edits) |
 | `deploy-uat.yml` | push to `develop`, `release/**`, `hotfix/**`, or by hand | environment `uat` → `supabase db push` to `expense-uat` (Vercel deploys the preview itself). Until `SUPABASE_DB_URL` is set it only prints a warning |
-| `deploy-prod.yml` | push tag `v*` | environment `production` (**requires Phú's approval**) → check the tag and that Vercel and the migrations use the same project → build → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prebuilt --prod` → smoke test |
+| `deploy-prod.yml` | push tag `v*` | environment `production` (`v*` tags only; **push the tag only after Phú's go-ahead in chat**, [ADR-0022](../adr/0022-release-on-go-ahead-in-chat.md)) → check the tag and that Vercel and the migrations use the same project → build → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prebuilt --prod` → smoke test |
 | `backup.yml` | every night at 02:17, or by hand | environment `backup` → `pg_dump` → encrypt → store (§5). Until it is set up it only prints a warning |
 
 ### First-time setup of UAT
@@ -102,10 +102,10 @@ Why it is split this way: [ADR-0021](../adr/0021-production-access-with-least-pr
    ```
 
 4. GitHub → Settings → Environments:
-   - `production` (required reviewer: Phú; tags `v*` only): secret `SUPABASE_DB_URL`, the session pooler string of `expense-prod`.
+   - `production` (tags `v*` only, no required reviewer): secret `SUPABASE_DB_URL`, the session pooler string of `expense-prod`.
    - `backup` (branch `develop` only): secret `BACKUP_DB_URL`, the same string with the user `backup_reader.<project ref>` and its password.
    - The variables in §2.
-5. Vercel → the project's Settings → Build and Deployment → OIDC Policies → **Vercel CLI** → Add. Choose **Custom provider**: the GitHub form cannot limit a policy to an environment, and `production` is what makes sure Phú approved the run.
+5. Vercel → the project's Settings → Build and Deployment → OIDC Policies → **Vercel CLI** → Add. Choose **Custom provider**: the GitHub form cannot limit a policy to an environment, and `production` is what limits it to `v*` tags.
    - Issuer `https://token.actions.githubusercontent.com`, `aud` = `https://github.com/<owner>`, `workflow` = `deploy-prod`.
    - `sub` = `<prefix>:environment:production`. Get the prefix with `gh api repos/<owner>/<repo>/actions/oidc/customization/sub -q .sub_claim_prefix`.
    - Commands: `build` and `pull` for Production, and `deploy`. Token lifetime: 15 minutes.

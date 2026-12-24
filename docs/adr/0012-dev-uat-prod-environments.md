@@ -1,6 +1,6 @@
 # ADR-0012: Run dev / uat / prod on free tiers
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR-0022](0022-release-on-go-ahead-in-chat.md))
 - **Date:** 2026-11-15
 - **Deciders:** Phú
 - **Related:** [environments](../operations/environments.md), [ADR-0007](0007-supabase-backend.md), [ADR-0011](0011-gitflow-branching.md)

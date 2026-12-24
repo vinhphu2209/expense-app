@@ -366,7 +366,7 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | --- | --- | --- | --- |
 | P0-00a | GitHub repo (public), `main` + `develop`, rulesets, merge settings, labels, milestones, Project board, security features, LICENSE, real username in CODEOWNERS | P + CC | Settings match [branching §7](conventions/branching.md#7-repository-settings-that-enforce-this) and [ADR-0014](adr/0014-public-repository.md); issues created for every row of §6 |
 | P0-00b | CI: `ci.yml` (typecheck, lint, unit, pgTAP, e2e) + PR-title lint; commitlint + lefthook locally | CC | A PR with a bad title or failing test cannot merge (needs P0-01) |
-| P0-00c | Environments: Supabase `expense-uat` + `expense-prod`, Vercel project, GitHub Environments `uat`/`production`, `deploy-uat.yml`, `deploy-prod.yml`, `backup.yml`, restore runbook | CC + P | Tag `v0.1.0` deploys to prod after approval; restore tested on UAT ([environments](operations/environments.md)) |
+| P0-00c | Environments: Supabase `expense-uat` + `expense-prod`, Vercel project, GitHub Environments `uat`/`production`, `deploy-uat.yml`, `deploy-prod.yml`, `backup.yml`, restore runbook | CC + P | Tag `v0.1.0` deploys to prod; restore tested on UAT ([environments](operations/environments.md)) |
 | P0-00d | Architecture docs: C4 context + container, deployment, data model (ERD), security model, API | CC | Mermaid diagrams render on GitHub; linked from `docs/README.md` |
 
 #### P0 app foundation

@@ -54,7 +54,7 @@ Next.js (App Router) + TypeScript strict, Tailwind + shadcn/ui, Supabase (Postgr
 - PRs and reviews: [pull requests](docs/conventions/pull-requests.md). Fill every template section. The author merges when the merge rules are met; no review is required.
 - Start every task by posting a `## Plan` comment on the issue, then start. No approval is needed.
 - Prefer building an open behaviour question as an **option in the app**. Finishing a complete product comes first.
-- Ask Phú **only** for the items in the table in [ADR-0019](docs/adr/0019-agents-are-peers.md): business rules that can't be an option, information only he has, accounts/secrets, UAT on his iPhone, production approval, destructive changes to real data, starting the other agent's session.
+- Ask Phú **only** for the items in the table in [ADR-0019](docs/adr/0019-agents-are-peers.md): business rules that can't be an option, information only he has, accounts/secrets, UAT on his iPhone, the go-ahead for each production release (in chat, [ADR-0022](docs/adr/0022-release-on-go-ahead-in-chat.md)), destructive changes to real data, starting the other agent's session.
 - Don't change tests to make them pass unless the test is provably wrong; say so in the PR.
 - If a business rule is unclear and can't be an option, ask (label `needs-decision`) and take another issue meanwhile. Don't invent rules.
 
