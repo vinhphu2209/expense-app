@@ -8,6 +8,11 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ### Added
 
+- Quick-add screen: save an expense, income or transfer with a keypad and suggested envelopes; links such as `/?amount=45k&note=lunch` fill it in.
+- Transaction list by month with filters, editing and deleting.
+- Monthly budget: income, percentages or amounts per envelope, and what is left.
+- Funds with balances, targets, shares and history; accounts with balances and debts.
+- Month close with a preview and a choice for every close: overspending can come from one fund, from all funds, from next month, or be left as it is. The latest closed month can be reopened.
 - Sign-in with email and password, and the app frame with bottom navigation.
 - Database support for fund balances, monthly summaries, saving a budget, closing and reopening a month, and a ready-made setup for a new user.
 - Domain rules for money, months, budgets, envelope suggestions and month close with a choice of how overspending is handled.
