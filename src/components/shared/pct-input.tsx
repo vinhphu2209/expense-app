@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { PctSchema } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
+import { selectAllOnFocus } from "./input-caret";
+
 export type PctInputProps = {
   value: number;
   onChange: (value: number) => void;
@@ -26,6 +28,7 @@ export function PctInput({ value, onChange, className, ...props }: PctInputProps
       className={cn("h-11 text-right text-base tabular-nums", className)}
       aria-invalid={!parse(text).success}
       value={text}
+      onFocus={selectAllOnFocus}
       onChange={(event) => {
         const next = event.target.value.replace(/[^\d.,]/g, "").slice(0, 6);
         setText(next);

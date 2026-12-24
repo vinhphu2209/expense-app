@@ -39,7 +39,7 @@ export function BudgetEditor({
   onClose,
 }: BudgetEditorProps): ReactElement {
   const { isPending, run } = useAction();
-  const [income, setIncome] = useState<Vnd | null>(overview.income);
+  const [income, setIncome] = useState<Vnd | null>(overview.income > 0 ? overview.income : null);
   const [lines, setLines] = useState<Line[]>(() =>
     envelopes.map((envelope) => {
       const line = overview.lines.find((item) => item.envelopeId === envelope.id);

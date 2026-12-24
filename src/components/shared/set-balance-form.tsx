@@ -5,14 +5,7 @@ import { type ReactElement, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAction } from "@/hooks/use-action";
-import {
-  type ActionResult,
-  negateVnd,
-  positiveVnd,
-  type SetBalanceInput,
-  type Vnd,
-  ZERO_VND,
-} from "@/lib/domain";
+import { type ActionResult, negateVnd, type SetBalanceInput, type Vnd } from "@/lib/domain";
 
 import { AmountInput } from "./amount-input";
 
@@ -37,23 +30,22 @@ export function SetBalanceForm({
   onSaved,
 }: SetBalanceFormProps): ReactElement {
   const { isPending, run } = useAction();
-  const [value, setValue] = useState<Vnd | null>(
-    positiveVnd(isDebt ? negateVnd(balance) : balance),
-  );
-  const amount = value ?? ZERO_VND;
+  const shown = isDebt ? negateVnd(balance) : balance;
+  const [value, setValue] = useState<Vnd | null>(shown > 0 ? shown : null);
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        const next = isDebt ? negateVnd(amount) : amount;
+        if (value === null) return;
+        const next = isDebt ? negateVnd(value) : value;
         run(() => onSave({ id, balance: next }), "Đã cập nhật số dư", onSaved);
       }}
     >
       <Label htmlFor={`balance-${id}`}>{label}</Label>
       <AmountInput id={`balance-${id}`} value={value} onChange={setValue} placeholder="0" />
       <p className="text-sm text-muted-foreground">{hint}</p>
-      <Button type="submit" className="h-12 text-base" disabled={isPending}>
+      <Button type="submit" className="h-12 text-base" disabled={isPending || value === null}>
         {isPending ? "Đang lưu…" : "Lưu số dư"}
       </Button>
     </form>
