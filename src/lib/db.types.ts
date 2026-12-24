@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"budget_months": {
                   Row: {
-                    "bhxh_salary": number | null,"closed_at": string | null,"created_at": string,"id": string,"income_gross": number | null,"income_planned": number,"month": string,"updated_at": string,"user_id": string
+                    "bhxh_salary": number | null,"carried_in": number,"closed_at": string | null,"closed_net": number | null,"closed_unassigned": number | null,"closed_uncovered": number | null,"created_at": string,"id": string,"income_gross": number | null,"income_planned": number,"month": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bhxh_salary"?: number | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"income_gross"?: number | null,"income_planned"?: number,"month": string,"updated_at"?: string,"user_id"?: string
+                    "bhxh_salary"?: number | null,"carried_in"?: number,"closed_at"?: string | null,"closed_net"?: number | null,"closed_unassigned"?: number | null,"closed_uncovered"?: number | null,"created_at"?: string,"id"?: string,"income_gross"?: number | null,"income_planned"?: number,"month": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "bhxh_salary"?: number | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"income_gross"?: number | null,"income_planned"?: number,"month"?: string,"updated_at"?: string,"user_id"?: string
+                    "bhxh_salary"?: number | null,"carried_in"?: number,"closed_at"?: string | null,"closed_net"?: number | null,"closed_unassigned"?: number | null,"closed_uncovered"?: number | null,"created_at"?: string,"id"?: string,"income_gross"?: number | null,"income_planned"?: number,"month"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"envelopes": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"description": string | null,"group_id": string,"icon": string | null,"id": string,"name": string,"rollover": boolean,"sort_order": number,"target_amount": number | null,"updated_at": string,"user_id": string
+                    "archived_at": string | null,"created_at": string,"description": string | null,"group_id": string,"icon": string | null,"id": string,"name": string,"pour_pct": number,"rollover": boolean,"sort_order": number,"target_amount": number | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"group_id": string,"icon"?: string | null,"id"?: string,"name": string,"rollover"?: boolean,"sort_order"?: number,"target_amount"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"group_id": string,"icon"?: string | null,"id"?: string,"name": string,"pour_pct"?: number,"rollover"?: boolean,"sort_order"?: number,"target_amount"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"group_id"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"rollover"?: boolean,"sort_order"?: number,"target_amount"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"description"?: string | null,"group_id"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"pour_pct"?: number,"rollover"?: boolean,"sort_order"?: number,"target_amount"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -173,22 +173,34 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "created_at": string,"default_account_id": string | null,"emergency_envelope_id": string | null,"emergency_target_months": number,"overspend_alert_pct": number,"updated_at": string,"user_id": string
+                    "close_overspend": Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id": string | null,"close_surplus": Database["public"]['Enums']["surplus_option"],"created_at": string,"default_account_id": string | null,"emergency_envelope_id": string | null,"emergency_target_months": number,"overspend_alert_pct": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
+                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
+                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "fk_settings_close_overspend_fund"
+      columns: ["user_id","close_overspend_fund_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    },{
       foreignKeyName: "fk_settings_default_account"
       columns: ["user_id","default_account_id"]
 isOneToOne: false
       referencedRelation: "accounts"
       referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_settings_default_account"
+      columns: ["user_id","default_account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
     },{
       foreignKeyName: "fk_settings_emergency_envelope"
       columns: ["user_id","emergency_envelope_id"]
@@ -216,6 +228,12 @@ isOneToOne: false
       referencedRelation: "accounts"
       referencedColumns: ["user_id","id"]
     },{
+      foreignKeyName: "fk_transactions_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
+    },{
       foreignKeyName: "fk_transactions_envelope"
       columns: ["user_id","envelope_id"]
 isOneToOne: false
@@ -227,18 +245,70 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "accounts"
       referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_transactions_to_account"
+      columns: ["user_id","to_account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
     }
                   ]
                 }
           }
           Views: {
-            [_ in never]: never
+            "v_account_balance": {
+                  Row: {
+                    "account_id": string,"balance": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_envelope_month": {
+                  Row: {
+                    "assigned": number | null,"envelope_id": string | null,"month": string | null,"moved": number | null,"spent": number | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_month_summary": {
+                  Row: {
+                    "assigned": number | null,"carried_in": number,"closed_at": string | null,"income_planned": number,"month": string,"spent": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
-            [_ in never]: never
+            "fn_close_month":
+{ Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
+                           },
+"fn_create_month":
+{ Args: { "p_month": string }; Returns: undefined
+                           },
+"fn_fund_balances":
+{ Args: { "p_month": string }; Returns: {
+              "assigned": number,"balance": number,"envelope_id": string,"moved": number,"opening": number,"spent": number
+            }[]
+                           },
+"fn_initialize_user":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"fn_month_net":
+{ Args: { "p_month": string }; Returns: number
+                           },
+"fn_reopen_month":
+{ Args: { "p_month": string }; Returns: undefined
+                           },
+"fn_save_budget":
+{ Args: { "p_income": number,"p_lines": Json,"p_month": string }; Returns: undefined
+                           }
           }
           Enums: {
-            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
+            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual","overspend_option": "leave"|"one_fund"|"split_funds"|"next_month","surplus_option": "keep_pouring"|"redistribute","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -358,7 +428,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
+            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual"],"overspend_option": ["leave", "one_fund", "split_funds", "next_month"],"surplus_option": ["keep_pouring", "redistribute"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
           }
         }
 } as const

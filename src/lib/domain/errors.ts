@@ -5,6 +5,8 @@ export const ERROR_CODES = [
   "not_found",
   "month_already_closed",
   "month_changed",
+  "previous_month_open",
+  "next_month_closed",
   "unexpected",
 ] as const;
 
