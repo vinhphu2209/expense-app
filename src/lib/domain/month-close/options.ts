@@ -22,6 +22,8 @@ export const CloseMonthSchema = z.object({
   surplus: SurplusOptionSchema,
   overspend: OverspendOptionSchema.nullable(),
   expectedNet: VndSchema,
-  expectedFunds: z.array(z.object({ envelopeId: z.uuid(), before: VndSchema })).max(100),
+  expectedFunds: z
+    .array(z.object({ envelopeId: z.uuid(), before: VndSchema, change: VndSchema }))
+    .max(100),
 });
 export type CloseMonthInput = z.input<typeof CloseMonthSchema>;

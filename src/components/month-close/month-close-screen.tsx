@@ -55,12 +55,18 @@ export function MonthCloseScreen({
 }: MonthCloseScreenProps): ReactElement {
   const { isPending, run } = useAction();
   const [surplus, setSurplus] = useState(defaults.surplus);
-  const [overspend, setOverspend] = useState(defaults.overspend);
   const [isConfirming, setIsConfirming] = useState(false);
+  const funds = envelopes.filter((envelope) => envelope.isFund && !envelope.isArchived);
+  const [overspend, setOverspend] = useState(() => {
+    const last = defaults.overspend;
+    // The fund of the last close may be archived now; then the user chooses again.
+    return last?.kind === "one_fund" && !funds.some((fund) => fund.id === last.fundId)
+      ? null
+      : last;
+  });
 
   const net = monthNet(numbers.regular, numbers.carriedIn);
   const isOver = net < 0;
-  const funds = envelopes.filter((envelope) => envelope.isFund && !envelope.isArchived);
   const needsChoice = isOver && overspend === null;
   const plan = needsChoice
     ? null
@@ -165,9 +171,10 @@ export function MonthCloseScreen({
                       surplus,
                       overspend: isOver ? overspend : null,
                       expectedNet: plan.net,
-                      expectedFunds: plan.funds.map(({ envelopeId, before }) => ({
+                      expectedFunds: plan.funds.map(({ envelopeId, before, change }) => ({
                         envelopeId,
                         before,
+                        change,
                       })),
                     }),
                   `Đã đóng ${monthLabel(month).toLowerCase()}`,

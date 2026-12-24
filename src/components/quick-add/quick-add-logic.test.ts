@@ -13,6 +13,7 @@ import {
   formatShortDay,
   groupEnvelopesByGroup,
   MAX_AMOUNT_DIGITS,
+  nextAttempt,
   parseDigitAmount,
   pickTopEnvelopes,
   previousCalendarDay,
@@ -257,5 +258,42 @@ describe("buildQuickAddFields", () => {
     expect(quickAddSuccessMessage("expense", toVnd(45_000))).toBe("Đã lưu chi tiêu 45.000đ");
     expect(quickAddSuccessMessage("income", toVnd(1_000_000))).toBe("Đã lưu thu nhập 1.000.000đ");
     expect(quickAddSuccessMessage("transfer", toVnd(200_000))).toBe("Đã lưu chuyển khoản 200.000đ");
+  });
+
+  it("drops a prefilled amount that is too long instead of cutting it", () => {
+    expect(digitsFromVnd(toVnd(1_234_567_890_123))).toBe("");
+  });
+});
+
+describe("nextAttempt", () => {
+  const draft = {
+    type: "expense",
+    digits: "50000",
+    accountId: ACC_MOMO,
+    toAccountId: null,
+    envelopeId: "66666666-6666-4666-8666-666666666666",
+    selectedDate: null,
+    note: "",
+  } as const;
+  const start = new Date("2026-12-31T10:00:00+07:00");
+  const later = new Date("2026-12-31T10:05:00+07:00");
+  const first = nextAttempt(null, draft, start, "id-1");
+
+  it("sends an unchanged draft again as the same entry with the same time", () => {
+    expect(nextAttempt(first, draft, later, "id-2")).toEqual(first);
+  });
+
+  it("keeps the id but takes the new time when the draft changed", () => {
+    const changed = nextAttempt(first, { ...draft, digits: "200000" }, later, "id-2");
+    expect(changed).toMatchObject({ clientId: "id-1", now: later });
+  });
+
+  it("takes the new time after midnight, because the screen says today", () => {
+    const tomorrow = new Date("2027-01-01T00:01:00+07:00");
+    expect(nextAttempt(first, draft, tomorrow, "id-2").now).toEqual(tomorrow);
+  });
+
+  it("starts a new entry once the previous one is confirmed", () => {
+    expect(nextAttempt(null, draft, later, "id-2").clientId).toBe("id-2");
   });
 });

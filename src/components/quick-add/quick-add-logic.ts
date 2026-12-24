@@ -52,7 +52,9 @@ export function removeLastDigit(current: string): string {
 
 export function digitsFromVnd(amount: Vnd | undefined): string {
   if (amount === undefined || amount <= 0) return "";
-  return String(amount).slice(0, MAX_AMOUNT_DIGITS);
+  const digits = String(amount);
+  // Cutting a longer amount would silently change it.
+  return digits.length > MAX_AMOUNT_DIGITS ? "" : digits;
 }
 
 export function parseDigitAmount(digits: string): Vnd | null {
@@ -174,6 +176,27 @@ export function buildOccurredAt(selectedDate: string | null, now: Date): string 
     return now.toISOString();
   }
   return `${selectedDate}T12:00:00+07:00`;
+}
+
+export type QuickAddDraft = Omit<BuildQuickAddFieldsParams, "now">;
+
+/** What was sent last and not yet confirmed as saved. */
+export type SaveAttempt = { clientId: string; draftKey: string; now: Date };
+
+/**
+ * The attempt for the next save. While nothing is confirmed, the `clientId` stays the same so that
+ * the server recognises a retry; an unchanged draft also keeps its time, so it stays the same entry.
+ */
+export function nextAttempt(
+  previous: SaveAttempt | null,
+  draft: QuickAddDraft,
+  now: Date,
+  newClientId: string,
+): SaveAttempt {
+  // "Today" on screen means another day after midnight.
+  const draftKey = JSON.stringify([draft, localDayOf(now)]);
+  if (previous?.draftKey === draftKey) return previous;
+  return { clientId: previous?.clientId ?? newClientId, draftKey, now };
 }
 
 export function buildQuickAddFields(params: BuildQuickAddFieldsParams): TransactionFields | null {

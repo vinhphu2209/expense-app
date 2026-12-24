@@ -8,6 +8,7 @@ import {
   type CloseMonthInput,
   CloseMonthSchema,
   type MonthKey,
+  monthKeyOf,
   MonthKeySchema,
   planMonthClose,
   type SaveBudgetInput,
@@ -53,6 +54,8 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
   if (session === null) return fail("unauthenticated");
 
   const { month, surplus, overspend, expectedNet, expectedFunds } = parsed.data;
+  // A month that has not started has no real spending yet.
+  if (month > monthKeyOf(new Date())) return fail("invalid_input");
   // Overspending needs a choice: there is no hidden default (ADR-0018).
   if (expectedNet < 0 && overspend === null) return fail("invalid_input");
   const [overview, envelopes] = await Promise.all([
@@ -67,11 +70,15 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
     surplus,
     overspend: overspend ?? { kind: "leave" },
   });
-  const seen = new Map(expectedFunds.map((fund) => [fund.envelopeId, fund.before]));
+  const seen = new Map(expectedFunds.map((fund) => [fund.envelopeId, fund]));
   const isUnchanged =
     plan.net === expectedNet &&
     plan.funds.length === seen.size &&
-    plan.funds.every((fund) => seen.get(fund.envelopeId) === fund.before);
+    plan.funds.every((fund) => {
+      const expected = seen.get(fund.envelopeId);
+      // `change` also depends on the shares and targets, which may have been edited since.
+      return expected?.before === fund.before && expected.change === fund.change;
+    });
   if (!isUnchanged) return fail("month_changed");
 
   const { error } = await session.supabase.rpc("fn_close_month", {

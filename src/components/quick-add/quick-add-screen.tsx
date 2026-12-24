@@ -41,11 +41,13 @@ import {
   findDefaultAccountId,
   formatDigitDisplay,
   formatShortDay,
+  nextAttempt,
   parseDigitAmount,
   quickAddSuccessMessage,
   type QuickAddType,
   removeLastDigit,
   resolveTransferTarget,
+  type SaveAttempt,
 } from "./quick-add-logic";
 
 export type QuickAddPrefill = {
@@ -112,8 +114,8 @@ export function QuickAddScreen({
   const [accountDrawerMode, setAccountDrawerMode] = useState<"from" | "to" | null>(null);
   const [dateDrawerOpen, setDateDrawerOpen] = useState<boolean>(false);
 
-  // Kept per unsaved entry so retries reuse the same idempotency key; reset only after success.
-  const clientIdRef = useRef<string | null>(null);
+  // Kept until the server confirms the entry, so that a retry is recognised as the same one.
+  const attemptRef = useRef<SaveAttempt | null>(null);
   const savingRef = useRef<boolean>(false);
 
   const anyDrawerOpen = envelopeDrawerOpen || accountDrawerMode !== null || dateDrawerOpen;
@@ -188,8 +190,7 @@ export function QuickAddScreen({
   async function handleSave(): Promise<void> {
     if (savingRef.current) return;
 
-    const now = new Date();
-    const fields = buildQuickAddFields({
+    const draft = {
       type: txnType,
       digits,
       accountId: effectiveAccountId,
@@ -197,12 +198,11 @@ export function QuickAddScreen({
       envelopeId: effectiveEnvelopeId,
       selectedDate,
       note,
-      now,
-    });
+    };
+    const attempt = nextAttempt(attemptRef.current, draft, new Date(), crypto.randomUUID());
+    const { clientId, now } = attempt;
+    const fields = buildQuickAddFields({ ...draft, now });
     if (fields === null) return;
-
-    const clientId = clientIdRef.current ?? crypto.randomUUID();
-    clientIdRef.current = clientId;
 
     const input: CreateTransactionInput = {
       clientId,
@@ -216,16 +216,21 @@ export function QuickAddScreen({
       return;
     }
 
+    attemptRef.current = attempt;
     savingRef.current = true;
     setIsSaving(true);
     try {
       const result = await onSave(input);
       if (result.ok) {
-        clientIdRef.current = null;
+        attemptRef.current = null;
         toast.success(quickAddSuccessMessage(txnType, parsed.data.fields.amount));
         setDigits("");
         setNote("");
+        // The next entry is for today again, unless the user picks another day.
+        setSelectedDate(null);
       } else {
+        // The next save is a new entry: the message says that the earlier one exists.
+        if (result.error.code === "already_saved") attemptRef.current = null;
         toast.error(errorMessage(result.error.code));
       }
     } catch {

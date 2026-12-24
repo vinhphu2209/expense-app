@@ -14,6 +14,9 @@ import "server-only";
 
 const HISTORY_SIZE = 200;
 
+/** The API returns at most 1000 rows (`max_rows`); the month total needs all of them. */
+const PAGE_SIZE = 1000;
+
 /** The latest closed month, or null. This month and every earlier one is frozen (plan §3.5). */
 async function getLatestClosedMonth(supabase: SessionClient): Promise<string | null> {
   const rows = unwrap(
@@ -33,18 +36,30 @@ export async function getTransactions(
   month: MonthKey,
 ): Promise<TransactionView[]> {
   const { from, to } = monthRange(month);
-  const [rows, latestClosed] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("id, type, amount, account_id, to_account_id, envelope_id, note, occurred_at")
-      .is("deleted_at", null)
-      .gte("occurred_at", from)
-      .lt("occurred_at", to)
-      .order("occurred_at", { ascending: false })
-      .order("created_at", { ascending: false }),
-    getLatestClosedMonth(supabase),
-  ]);
-  return unwrap(rows).map((row) =>
+  const getPage = async (start: number) =>
+    unwrap(
+      await supabase
+        .from("transactions")
+        .select("id, type, amount, account_id, to_account_id, envelope_id, note, occurred_at")
+        .is("deleted_at", null)
+        .gte("occurred_at", from)
+        .lt("occurred_at", to)
+        .order("occurred_at", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, start + PAGE_SIZE - 1),
+    );
+  const getAll = async () => {
+    const all = await getPage(0);
+    for (let size = all.length; size === PAGE_SIZE;) {
+      const page = await getPage(all.length);
+      all.push(...page);
+      size = page.length;
+    }
+    return all;
+  };
+  const [rows, latestClosed] = await Promise.all([getAll(), getLatestClosedMonth(supabase)]);
+  return rows.map((row) =>
     TransactionViewSchema.parse({
       id: row.id,
       type: row.type,

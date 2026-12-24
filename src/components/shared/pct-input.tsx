@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { PctSchema } from "@/lib/domain";
@@ -19,14 +19,25 @@ export type PctInputProps = {
 export function PctInput({ value, onChange, className, ...props }: PctInputProps): ReactElement {
   const [text, setText] = useState(value === 0 ? "" : String(value).replace(".", ","));
   const parse = (input: string) => PctSchema.safeParse(Number(input.replace(",", ".") || "0"));
+  const isValid = parse(text).success;
+
+  // The form keeps the last valid value, so it must not be saved while this text is invalid.
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.setCustomValidity(
+      isValid ? "" : "Nhập số từ 0 đến 100, nhiều nhất hai chữ số sau dấu phẩy.",
+    );
+  }, [isValid]);
+
   return (
     <Input
       {...props}
+      ref={input}
       inputMode="decimal"
       autoComplete="off"
       placeholder="0"
       className={cn("h-11 text-right text-base tabular-nums", className)}
-      aria-invalid={!parse(text).success}
+      aria-invalid={!isValid}
       value={text}
       onFocus={selectAllOnFocus}
       onChange={(event) => {
