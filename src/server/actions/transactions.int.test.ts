@@ -122,6 +122,16 @@ describe("createTransaction", () => {
     expect(await createTransaction(input)).toMatchObject({ error: { code: "unauthenticated" } });
     expect(await savedAs(input.clientId)).toEqual([]);
   });
+
+  it("refuses an entry that waited on the phone for another user", async () => {
+    signIn();
+    const input = expense(45_000);
+    const refused = { error: { code: "unauthenticated" } };
+    expect(await createTransaction(input, randomUUID())).toMatchObject(refused);
+    expect(await createSplit(bill(100_000, input.clientId), randomUUID())).toMatchObject(refused);
+    expect(await savedAs(input.clientId)).toEqual([]);
+    expect((await createTransaction(input, user.id)).ok).toBe(true);
+  });
 });
 
 describe("createSplit", () => {

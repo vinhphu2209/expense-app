@@ -14,6 +14,17 @@ export default function ErrorScreen({ retry }: ErrorScreenProps): ReactElement {
       <Button className="h-12 px-6 text-base" onClick={() => retry()}>
         Thử lại
       </Button>
+      <Button
+        variant="outline"
+        className="h-12 px-6 text-base"
+        onClick={() => {
+          // A full page load: without a connection, the service worker answers with the kept page.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.assign("/");
+        }}
+      >
+        Nhập khoản chi
+      </Button>
     </div>
   );
 }

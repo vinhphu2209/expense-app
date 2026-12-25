@@ -6,6 +6,12 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- Expenses can be entered without a connection, also when the app is opened offline. They wait on the phone and are sent once when there is a connection again. Quick-add shows what is waiting, and month close warns about it.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
