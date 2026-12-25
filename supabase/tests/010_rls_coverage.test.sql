@@ -2,13 +2,14 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(25);
+select plan(26);
 
 select tables_are(
   'public',
   array[
     'accounts', 'audit_log', 'budget_lines', 'budget_months', 'envelope_aliases',
-    'envelope_groups', 'envelope_movements', 'envelopes', 'recurring_bills', 'settings', 'transactions'
+    'envelope_groups', 'envelope_movements', 'envelopes', 'recurring_bills', 'repayments', 'settings',
+    'transactions'
   ],
   'public has exactly the expected tables (a new table must be added here with RLS tests)'
 );
@@ -45,6 +46,8 @@ select policies_are('public', 'settings', array[
   'settings: select own rows', 'settings: insert own rows', 'settings: update own rows']);
 select policies_are('public', 'recurring_bills', array[
   'recurring_bills: select own rows', 'recurring_bills: insert own rows', 'recurring_bills: update own rows']);
+select policies_are('public', 'repayments', array[
+  'repayments: select own rows', 'repayments: insert own rows', 'repayments: update own rows']);
 select policies_are('public', 'audit_log', array['audit_log: select own rows']);
 
 -- Every policy applies only to authenticated users and only to their own rows.
@@ -107,8 +110,8 @@ select is(
            or has_function_privilege('authenticated', p.oid, 'execute'))),
   array[
     'fn_assert_month_open', 'fn_close_month', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
-    'fn_fund_balances', 'fn_initialize_user',
-    'fn_month_net', 'fn_reopen_month', 'fn_save_budget', 'fn_undo_cover'
+    'fn_fund_balances', 'fn_initialize_user', 'fn_month_net', 'fn_open_debt', 'fn_pay_installments', 'fn_reopen_month', 'fn_repayments',
+    'fn_save_budget', 'fn_start_repayment', 'fn_stop_repayment', 'fn_take_back_installments', 'fn_undo_cover'
   ]::text[],
   'clients can execute exactly the functions granted to them'
 );
@@ -181,6 +184,8 @@ select is(
     'recurring_bills.ck_recurring_bills_expected_amount_positive',
     'recurring_bills.ck_recurring_bills_expense_or_transfer', 'recurring_bills.ck_recurring_bills_months',
     'recurring_bills.ck_recurring_bills_name_length',
+    'repayments.ck_repayments_amounts', 'repayments.ck_repayments_distinct_envelopes',
+    'repayments.ck_repayments_first_month_first_day',
     'settings.ck_settings_emergency_target_months_range', 'settings.ck_settings_overspend_alert_pct_range',
     'transactions.ck_transactions_amount_positive', 'transactions.ck_transactions_bill_month', 'transactions.ck_transactions_bill_not_income',
     'transactions.ck_transactions_client_id_required',

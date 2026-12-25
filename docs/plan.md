@@ -143,6 +143,8 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 
 **Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
 
+**Paying back monthly:** a shortfall that is too large for one month can be paid back in installments. A fund below zero stays below zero and gets a fixed amount every month; a regular envelope is first covered from a fund, and then pays that fund back. The user picks which envelope's budget pays, the total and the monthly amount. Each installment is a `manual` movement added when the budget of a month is created, starting with the next month; a month without a budget is skipped, and the last installment is only what is left. One shortfall has one running plan, and what was already paid back is not paid again. Stopping a plan keeps the installments up to the current month. Undoing a cover also ends its plans and takes back everything they paid.
+
 ### 3.6 Income: Gross → Net
 
 The user enters the income actually received. Gross and BHXH are not asked for (the nullable columns stay in the schema, unused). A Gross → Net calculator is an idea for Phase 4, with its own tests and a cited source for the rules.

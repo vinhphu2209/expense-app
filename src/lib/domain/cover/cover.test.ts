@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Envelope } from "../envelopes";
-import { toVnd } from "../money";
+import { monthsToPay, toVnd } from "../money";
+import { MonthKeySchema } from "../time";
 import {
   CoverEnvelopeSchema,
   listCovers,
@@ -9,6 +10,11 @@ import {
   listSources,
   monthsToRefill,
   mostFrom,
+  nextBudget,
+  nextContributions,
+  openDebt,
+  RepaymentSchema,
+  StartRepaymentSchema,
   UndoCoverSchema,
 } from ".";
 
@@ -57,14 +63,19 @@ describe("items below zero", () => {
     ]);
   });
 
-  it("counts the months a fund needs from next month's contribution", () => {
-    const item = { envelope: envelope(1, true), short: toVnd(1_000_001) };
-    const income = toVnd(10_000_000);
-    const thisMonth = { income, lines: [line(1, -1_000_001, 900_000, 5)] };
-    expect(monthsToRefill(item, thisMonth, null)).toBe(3);
-    expect(monthsToRefill(item, thisMonth, { lines: [line(1, 0, 1_000_000)] })).toBe(2);
+  it("takes next month's contribution from its budget, else from the percentage", () => {
+    const thisMonth = { income: toVnd(10_000_000), lines: [line(1, 0, 900_000, 5), line(2, 0, 7)] };
     // An override of this month is not copied to the next one.
-    expect(monthsToRefill(item, { income, lines: [line(1, 0, 900_000)] }, null)).toBeNull();
+    expect([...nextContributions(thisMonth, null).values()]).toEqual([500_000, 0]);
+    const planned = { lines: [line(1, 0, 1_000_000)] };
+    expect([...nextContributions(thisMonth, planned)]).toEqual([[id(1), 1_000_000]]);
+  });
+
+  it("counts the months to pay an amount, with a smaller last one", () => {
+    expect(monthsToPay(toVnd(1_000_001), toVnd(500_000))).toBe(3);
+    expect(monthsToPay(toVnd(1_000_000), toVnd(500_000))).toBe(2);
+    expect(monthsToPay(toVnd(0), toVnd(500_000))).toBe(0);
+    expect(monthsToPay(toVnd(1), toVnd(0))).toBeNull();
   });
 
   it("offers regular leftovers before funds, and nothing that is empty or archived", () => {
@@ -131,5 +142,86 @@ describe("UndoCoverSchema", () => {
     const undo = { month: "2026-12-01", fromId: id(1), toId: id(2) };
     expect(UndoCoverSchema.safeParse({ ...undo, amount: 1 }).success).toBe(true);
     expect(UndoCoverSchema.safeParse({ ...undo, amount: 0 }).success).toBe(false);
+  });
+});
+
+describe("StartRepaymentSchema", () => {
+  const plan = {
+    id: id(9),
+    month: "2026-12-01",
+    payerId: id(1),
+    fundId: id(2),
+    coveredId: id(1),
+    total: 100,
+    monthly: 40,
+  };
+
+  it("accepts an envelope that pays its own cover back", () => {
+    expect(StartRepaymentSchema.safeParse(plan).success).toBe(true);
+    expect(StartRepaymentSchema.safeParse({ ...plan, coveredId: null }).success).toBe(true);
+  });
+
+  it("rejects an installment above the total and a fund that pays itself", () => {
+    expect(StartRepaymentSchema.safeParse({ ...plan, monthly: 101 }).success).toBe(false);
+    expect(StartRepaymentSchema.safeParse({ ...plan, payerId: id(2) }).success).toBe(false);
+    expect(StartRepaymentSchema.safeParse({ ...plan, coveredId: id(2) }).success).toBe(false);
+  });
+});
+
+describe("repayments", () => {
+  const december = MonthKeySchema.parse("2026-12-01");
+  const plan = (changes: object) =>
+    RepaymentSchema.parse({
+      id: id(9),
+      payerId: id(2),
+      fundId: id(1),
+      coveredId: null,
+      total: 100_000,
+      monthly: 50_000,
+      paid: 0,
+      paidLater: 0,
+      firstMonth: "2027-01-01",
+      isStopped: false,
+      ...changes,
+    });
+  const debt = { fundId: id(1), coveredId: null, owed: toVnd(250_000) };
+
+  it("leaves only what no plan pays or has paid back", () => {
+    expect(openDebt(debt, [], december)).toBe(250_000);
+    expect(openDebt(debt, [plan({})], december)).toBe(0);
+    const paid = { total: 250_000, paid: 250_000, paidLater: 250_000 };
+    expect(openDebt(debt, [plan(paid)], december)).toBe(0);
+    const stopped = plan({ paid: 80_000, paidLater: 50_000, isStopped: true });
+    expect(openDebt(debt, [stopped], december)).toBe(200_000);
+  });
+
+  it("does not mix covers of the same pair in different months", () => {
+    const cover = { ...debt, coveredId: id(3) };
+    const november = plan({ coveredId: id(3), firstMonth: "2026-12-01" });
+    expect(openDebt(cover, [november], december)).toBe(250_000);
+    expect(openDebt(cover, [plan({ coveredId: id(3) })], december)).toBe(0);
+  });
+
+  it("counts months with plans that end, start or take money out", () => {
+    const zero = toVnd(0);
+    expect(monthsToRefill(debt, toVnd(100_000), [])).toBe(3);
+    expect(monthsToRefill(debt, zero, [])).toBeNull();
+    // The plan ends after 100,000, so it never refills the fund alone.
+    expect(monthsToRefill(debt, zero, [plan({})])).toBeNull();
+    expect(monthsToRefill(debt, zero, [plan({ total: 250_000 })])).toBe(5);
+    expect(monthsToRefill(debt, toVnd(100_000), [plan({ isStopped: true })])).toBe(3);
+    const payer = plan({ payerId: id(1), fundId: id(3) });
+    expect(monthsToRefill(debt, toVnd(100_000), [payer])).toBe(4);
+  });
+
+  it("takes other installments off the payer's next budget", () => {
+    const contributions = new Map([[id(2), toVnd(500_000)]]);
+    const plans = [plan({ monthly: 40_000 }), plan({ paid: 90_000 }), plan({ isStopped: true })];
+    expect(nextBudget(id(2), contributions, plans)).toBe(450_000);
+    expect(nextBudget(id(3), contributions, plans)).toBe(0);
+    // A stopped plan keeps the installment of a month that was planned ahead.
+    const kept = plan({ paid: 50_000, paidLater: 50_000, isStopped: true });
+    expect(nextBudget(id(2), contributions, [kept])).toBe(450_000);
+    expect(monthsToRefill(debt, toVnd(100_000), [kept])).toBe(2);
   });
 });

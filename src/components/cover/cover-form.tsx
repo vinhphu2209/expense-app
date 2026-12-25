@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 export type CoverFormProps = {
   month: MonthKey;
   item: ShortItem;
+  /** What may still be covered: the shortfall without what plans have paid back. */
+  owed: Vnd;
   sources: readonly CoverSource[];
   /** What the regular envelopes have left together; negative = overspent. */
   net: Vnd;
@@ -34,6 +36,7 @@ export type CoverFormProps = {
 export function CoverForm({
   month,
   item,
+  owed,
   sources,
   net,
   onCover,
@@ -43,7 +46,7 @@ export function CoverForm({
   const [amounts, setAmounts] = useState<Record<string, Vnd | null>>({});
   const amountOf = (id: string) => amounts[id] ?? ZERO_VND;
   const total = sumVnd(sources.map(({ envelope }) => amountOf(envelope.id)));
-  const missing = subVnd(item.short, total);
+  const missing = subVnd(owed, total);
   // Leftovers given to a fund no longer offset the other regular envelopes at month close.
   const fromRegular = sumVnd(
     sources.filter((s) => !s.envelope.isFund).map((s) => amountOf(s.envelope.id)),
@@ -110,7 +113,7 @@ export function CoverForm({
                 className="h-11 px-3"
                 aria-label={`Lấy tối đa từ ${envelope.name}`}
                 onClick={() => {
-                  setAmount(envelope.id, mostFrom(available, item.short, subVnd(total, amount)));
+                  setAmount(envelope.id, mostFrom(available, owed, subVnd(total, amount)));
                 }}
               >
                 Tối đa
@@ -121,7 +124,7 @@ export function CoverForm({
       </ul>
       <p aria-live="polite" className={cn("text-sm", missing < 0 && "text-destructive")}>
         {missing < 0
-          ? `Nhiều hơn phần thiếu ${formatVnd(subVnd(total, item.short))}`
+          ? `Nhiều hơn phần thiếu ${formatVnd(subVnd(total, owed))}`
           : missing > 0
             ? `Còn thiếu ${formatVnd(missing)}`
             : "Đã đủ"}
