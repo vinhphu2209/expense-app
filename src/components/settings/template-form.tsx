@@ -50,7 +50,8 @@ export function TemplateForm({
       : "",
   );
   const [accountId, setAccountId] = useState(
-    (accounts.find((account) => account.id === template?.accountId) ?? accounts[0])?.id ?? "",
+    (template ? accounts.find((account) => account.id === template.accountId) : accounts[0])?.id ??
+      "",
   );
   const parsed = QuickTemplateSchema.safeParse({ id, label, amount, envelopeId, accountId });
 
@@ -97,6 +98,9 @@ export function TemplateForm({
         ))}
       </SelectField>
       <SelectField label="Trả từ" value={accountId} onChange={setAccountId}>
+        <NativeSelectOption value="" disabled>
+          Chọn tài khoản
+        </NativeSelectOption>
         {accounts.map((account) => (
           <NativeSelectOption key={account.id} value={account.id}>
             {account.name}

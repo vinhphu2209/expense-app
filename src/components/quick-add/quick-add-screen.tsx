@@ -44,9 +44,9 @@ import {
   alertText,
   appendDigit,
   appendTripleZero,
+  applyTemplate,
   buildOccurredAt,
   buildQuickAddFields,
-  digitsAfterTemplate,
   digitsFromVnd,
   findDefaultAccountId,
   formatDigitDisplay,
@@ -58,6 +58,8 @@ import {
   removeLastDigit,
   resolveTransferTarget,
   type SaveAttempt,
+  type TemplateFill,
+  usableTemplates,
 } from "./quick-add-logic";
 import { SplitDrawer } from "./split-drawer";
 import { TemplateStrip } from "./template-strip";
@@ -119,8 +121,7 @@ export function QuickAddScreen({
 
   const [txnType, setTxnType] = useState<QuickAddType>("expense");
   const [digits, setDigits] = useState<string>(() => digitsFromVnd(prefill?.amount));
-  /** Amount that a template filled in, as opposed to one that was typed. */
-  const [templateDigits, setTemplateDigits] = useState<string | null>(null);
+  const [templateFill, setTemplateFill] = useState<TemplateFill | null>(null);
   const [accountId, setAccountId] = useState<string | null>(initialAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(() =>
     resolveTransferTarget(accounts, initialAccountId, null),
@@ -186,10 +187,7 @@ export function QuickAddScreen({
       ? envelopeId
       : null;
 
-  const usableTemplates = templates.filter((template) =>
-    envelopes.some((envelope) => envelope.id === template.envelopeId),
-  );
-
+  const shownTemplates = usableTemplates(templates, envelopes, accounts);
   const selectedAccount = accounts.find((account) => account.id === effectiveAccountId) ?? null;
   const selectedToAccount = accounts.find((account) => account.id === effectiveToAccountId) ?? null;
   const parsedAmount = parseDigitAmount(digits);
@@ -215,6 +213,8 @@ export function QuickAddScreen({
   function handleSelectFromAccount(nextAccountId: string): void {
     const previousAccountId = effectiveAccountId;
     setAccountId(nextAccountId);
+    // Chosen by hand after a template: it stays for the next entry too.
+    setTemplateFill((fill) => fill && { ...fill, accountBefore: nextAccountId });
     if (nextAccountId === effectiveToAccountId) {
       setToAccountId(resolveTransferTarget(accounts, nextAccountId, previousAccountId));
     }
@@ -222,11 +222,12 @@ export function QuickAddScreen({
 
   /** Only fills in the entry: the user still checks it and presses Save. */
   function handleSelectTemplate(template: QuickTemplate): void {
-    setDigits(digitsAfterTemplate(digits, templateDigits, template.amount));
-    setTemplateDigits(template.amount === null ? null : digitsFromVnd(template.amount));
+    const next = applyTemplate({ digits, note, accountId }, templateFill, template);
+    setDigits(next.digits);
+    setNote(next.note);
+    setAccountId(next.accountId);
     setEnvelopeId(template.envelopeId);
-    setAccountId(template.accountId);
-    setNote(template.label);
+    setTemplateFill(next.fill);
   }
 
   function handleOpenDateDrawer(): void {
@@ -292,6 +293,9 @@ export function QuickAddScreen({
         setSplitDrawerOpen(false);
         setDigits("");
         setNote("");
+        // The account of a template is for that entry only.
+        if (templateFill) setAccountId(templateFill.accountBefore);
+        setTemplateFill(null);
         // The next entry is for today again, unless the user picks another day.
         setSelectedDate(null);
       } else {
@@ -468,9 +472,9 @@ export function QuickAddScreen({
         </div>
       )}
 
-      {txnType === "expense" && usableTemplates.length > 0 && (
+      {txnType === "expense" && shownTemplates.length > 0 && (
         <TemplateStrip
-          templates={usableTemplates}
+          templates={shownTemplates}
           disabled={isSaving}
           onSelect={handleSelectTemplate}
         />
@@ -479,7 +483,7 @@ export function QuickAddScreen({
       {txnType === "expense" && (
         <EnvelopeChips
           // One row less, so that the Save button stays on screen below the templates.
-          limit={usableTemplates.length > 0 ? 4 : 6}
+          limit={shownTemplates.length > 0 ? 4 : 6}
           envelopes={envelopes}
           suggestedEnvelopeIds={suggestedEnvelopeIds}
           selectedId={effectiveEnvelopeId}

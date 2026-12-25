@@ -29,6 +29,17 @@ export function TemplateList({ templates, ...form }: TemplateListProps): ReactEl
   const [openCount, setOpenCount] = useState(0);
   const nameById = new Map(form.envelopes.map((envelope) => [envelope.id, envelope.name]));
 
+  function describe(template: QuickTemplate): string {
+    const envelopeName = nameById.get(template.envelopeId);
+    if (!envelopeName) return "Danh mục đã lưu trữ, cần chọn lại";
+    if (!form.accounts.some((account) => account.id === template.accountId)) {
+      return "Tài khoản đã lưu trữ, cần chọn lại";
+    }
+    return template.amount === null
+      ? envelopeName
+      : `${envelopeName} · ${formatVnd(template.amount)}`;
+  }
+
   function open(template: QuickTemplate | null): void {
     setEditing(template);
     setOpenCount((count) => count + 1);
@@ -57,8 +68,7 @@ export function TemplateList({ templates, ...form }: TemplateListProps): ReactEl
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{template.label}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {nameById.get(template.envelopeId) ?? "Danh mục đã lưu trữ"}
-                    {template.amount === null ? "" : ` · ${formatVnd(template.amount)}`}
+                    {describe(template)}
                   </span>
                 </span>
                 <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground" />

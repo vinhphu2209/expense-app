@@ -5,6 +5,7 @@ import {
   formatVnd,
   localDayOf,
   parseVnd,
+  type QuickTemplate,
   type SplitPart,
   type TransactionFields,
   type Vnd,
@@ -59,17 +60,47 @@ export function digitsFromVnd(amount: Vnd | undefined): string {
   return digits.length > MAX_AMOUNT_DIGITS ? "" : digits;
 }
 
+/** What the last chosen template filled in, and the account that was selected before it. */
+export type TemplateFill = { digits: string | null; note: string; accountBefore: string | null };
+
+type TemplateTarget = { digits: string; note: string; accountId: string | null };
+
 /**
- * Amount after choosing a template. One without an amount keeps what the user typed, but not what
- * an earlier template filled in: that would save the wrong amount.
+ * The entry after choosing a template. What the user typed stays where the template has nothing or
+ * would overwrite a note; what an earlier template filled in never stays, because that would save
+ * the wrong amount.
  */
-export function digitsAfterTemplate(
-  current: string,
-  filledIn: string | null,
-  amount: Vnd | null,
-): string {
-  if (amount !== null) return digitsFromVnd(amount);
-  return current === filledIn ? "" : current;
+export function applyTemplate(
+  current: TemplateTarget,
+  previous: TemplateFill | null,
+  template: Pick<QuickTemplate, "label" | "amount" | "accountId">,
+): TemplateTarget & { fill: TemplateFill } {
+  const typedDigits = current.digits === previous?.digits ? "" : current.digits;
+  const typedNote = current.note === previous?.note ? "" : current.note;
+  const filledDigits = template.amount === null ? null : digitsFromVnd(template.amount);
+  return {
+    digits: filledDigits ?? typedDigits,
+    note: typedNote.trim() === "" ? template.label : typedNote,
+    accountId: template.accountId,
+    fill: {
+      digits: filledDigits,
+      note: template.label,
+      accountBefore: previous ? previous.accountBefore : current.accountId,
+    },
+  };
+}
+
+/** Templates whose envelope and account are both still in use. */
+export function usableTemplates(
+  templates: readonly QuickTemplate[],
+  envelopes: readonly Envelope[],
+  accounts: readonly Account[],
+): QuickTemplate[] {
+  return templates.filter(
+    (template) =>
+      envelopes.some((envelope) => envelope.id === template.envelopeId) &&
+      accounts.some((account) => account.id === template.accountId),
+  );
 }
 
 export function parseDigitAmount(digits: string): Vnd | null {
