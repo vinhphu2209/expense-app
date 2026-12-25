@@ -6,6 +6,7 @@ import {
   alertText,
   appendDigit,
   appendTripleZero,
+  applyTemplate,
   buildOccurredAt,
   buildQuickAddFields,
   digitsFromVnd,
@@ -21,6 +22,7 @@ import {
   quickAddSuccessMessage,
   removeLastDigit,
   resolveTransferTarget,
+  usableTemplates,
 } from "./quick-add-logic";
 
 const ACC_MOMO = "11111111-1111-4111-8111-111111111111";
@@ -307,5 +309,50 @@ describe("alertText", () => {
       "Food đã dùng hết ngân sách",
     );
     expect(alertText("Food", { kind: "over", by: toVnd(20_000) })).toBe("Food đang âm 20.000đ");
+  });
+});
+
+describe("applyTemplate", () => {
+  const coffee = { label: "Coffee", amount: toVnd(25_000), accountId: ACC_CASH };
+  const parking = { label: "Parking", amount: null, accountId: ACC_MOMO };
+  const empty = { digits: "", note: "", accountId: ACC_MOMO };
+
+  it("fills in the entry and remembers the account that was selected before", () => {
+    expect(applyTemplate(empty, null, coffee)).toEqual({
+      digits: "25000",
+      note: "Coffee",
+      accountId: ACC_CASH,
+      fill: { digits: "25000", note: "Coffee", accountBefore: ACC_MOMO },
+    });
+  });
+
+  it("drops what an earlier template filled in, but keeps the account from before it", () => {
+    const first = applyTemplate(empty, null, coffee);
+    const second = applyTemplate(first, first.fill, parking);
+    expect(second).toMatchObject({ digits: "", note: "Parking" });
+    expect(applyTemplate(second, second.fill, coffee).fill.accountBefore).toBe(ACC_MOMO);
+  });
+
+  it("keeps what the user typed where the template has nothing to say", () => {
+    const typed = { digits: "5000", note: "with Lan", accountId: ACC_MOMO };
+    expect(applyTemplate(typed, null, parking)).toMatchObject({ digits: "5000", note: "with Lan" });
+    expect(applyTemplate(typed, null, coffee)).toMatchObject({ digits: "25000", note: "with Lan" });
+  });
+});
+
+describe("usableTemplates", () => {
+  it("hides templates whose envelope or account is archived", () => {
+    const envelope = makeEnvelope("66666666-6666-4666-8666-666666666666", "Food", "Living");
+    const template = {
+      id: "77777777-7777-4777-8777-777777777777",
+      label: "Coffee",
+      amount: null,
+      envelopeId: envelope.id,
+      accountId: ACC_CASH,
+    };
+    const accounts = [makeAccount(ACC_CASH, "Cash")];
+    expect(usableTemplates([template], [envelope], accounts)).toEqual([template]);
+    expect(usableTemplates([template], [], accounts)).toEqual([]);
+    expect(usableTemplates([template], [envelope], [makeAccount(ACC_MOMO, "MoMo")])).toEqual([]);
   });
 });

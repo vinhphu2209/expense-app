@@ -177,6 +177,38 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"quick_templates": {
+                  Row: {
+                    "account_id": string,"amount": number | null,"created_at": string,"envelope_id": string,"id": string,"label": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"amount"?: number | null,"created_at"?: string,"envelope_id": string,"id"?: string,"label": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"amount"?: number | null,"created_at"?: string,"envelope_id"?: string,"id"?: string,"label"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_quick_templates_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_quick_templates_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
+    },{
+      foreignKeyName: "fk_quick_templates_envelope"
+      columns: ["user_id","envelope_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"recurring_bills": {
                   Row: {
                     "account_id": string,"archived_at": string | null,"created_at": string,"due_day": number,"envelope_id": string | null,"expected_amount": number | null,"first_month": string,"id": string,"last_month": string | null,"name": string,"to_account_id": string | null,"updated_at": string,"user_id": string
