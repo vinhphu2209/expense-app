@@ -28,12 +28,17 @@ const ERRORS: Partial<Record<ErrorCode, { status: number; message: string }>> = 
   month_already_closed: { status: 409, message: "Tháng này đã đóng nên không ghi thêm được." },
 };
 
+/** `message` is there twice: a Shortcut reads the same key as in a successful answer. */
+function refuse(status: number, code: ErrorCode, message: string): IngestAnswer {
+  return { status, body: { error: { code, message }, message } };
+}
+
 function failure(code: ErrorCode): IngestAnswer {
   const { status, message } = ERRORS[code] ?? {
     status: 500,
     message: "Có lỗi xảy ra, chưa chắc đã lưu. Xem trong Giao dịch rồi thử lại nhé.",
   };
-  return { status, body: { error: { code, message } } };
+  return refuse(status, code, message);
 }
 
 /** Token of an `Authorization: Bearer …` header. */
@@ -67,7 +72,7 @@ export async function ingestExpense(
     const message = isAmount
       ? "Số tiền chưa đúng. Gõ 45k hoặc 45000 nhé."
       : "Thông tin gửi lên chưa đúng, kiểm tra lại phím tắt nhé.";
-    return { status: 400, body: { error: { code: "invalid_input", message } } };
+    return refuse(400, "invalid_input", message);
   }
   const { clientId, amount, envelope, account, note, occurredAt } = parsed.data;
   const { data, error } = await supabase

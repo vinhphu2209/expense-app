@@ -41,7 +41,7 @@ Names for the lists in a Shortcut, in the order of the app: `{ "envelopes": ["�
 
 ## 4. Errors
 
-The body is `{ "error": { "code": "…", "message": "…" } }`.
+The body is `{ "error": { "code": "…", "message": "…" }, "message": "…" }`. Both messages are the same: a Shortcut reads `message` in every answer.
 
 | Status | Code | When |
 | --- | --- | --- |
