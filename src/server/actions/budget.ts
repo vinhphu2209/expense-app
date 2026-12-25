@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import {
   type ActionResult,
+  addMonths,
   assignedAmount,
   type CloseMonthInput,
   CloseMonthSchema,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/domain";
 
 import { fail, toResult } from "../errors";
-import { getMonthOverview, toCloseInput } from "../queries/months";
+import { ensureMonth, getMonthOverview, toCloseInput } from "../queries/months";
 import { getEnvelopes } from "../queries/reference";
 import { getSession } from "../session";
 
@@ -38,6 +39,20 @@ export async function saveBudget(input: SaveBudgetInput): Promise<ActionResult> 
       assigned_amount: assignedAmount(income, line),
       is_override: line.overrideAmount !== null,
     })),
+  });
+  if (!error) revalidatePath("/", "layout");
+  return toResult(error);
+}
+
+/** Creates next month's budget ahead of time, copied from this month. Does nothing when it exists. */
+export async function planNextMonth(): Promise<ActionResult> {
+  const session = await getSession();
+  if (session === null) return fail("unauthenticated");
+  const current = monthKeyOf(new Date());
+  // This month first: the next one copies its income and percentages.
+  await ensureMonth(session.supabase, current);
+  const { error } = await session.supabase.rpc("fn_create_month", {
+    p_month: addMonths(current, 1),
   });
   if (!error) revalidatePath("/", "layout");
   return toResult(error);
