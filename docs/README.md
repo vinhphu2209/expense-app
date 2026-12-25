@@ -52,4 +52,4 @@ Every doc in this folder is listed here ([documentation conventions](conventions
 | Doc | Purpose |
 | --- | --- |
 | [guides/local-setup.md](guides/local-setup.md) | Prerequisites, install, scripts, env vars, troubleshooting |
-| `guides/ios-shortcuts.md` | Planned (P3-04) |
+| [guides/ios-shortcuts.md](guides/ios-shortcuts.md) | Log an expense from an iPhone Shortcut, Siri or Back Tap |
