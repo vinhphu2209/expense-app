@@ -7,7 +7,7 @@ import {
   MonthKeySchema,
   type MonthOverview,
   MonthOverviewSchema,
-  type OverspendOption,
+  type OverspendPreset,
   subVnd,
   type SurplusOption,
   toVnd,
@@ -139,7 +139,7 @@ export function toCloseInput(
   };
 }
 
-export type CloseDefaults = { surplus: SurplusOption; overspend: OverspendOption | null };
+export type CloseDefaults = { surplus: SurplusOption; overspend: OverspendPreset | null };
 
 /** The choices of the last month close, preselected next time (plan §3.5). */
 export async function getCloseDefaults(supabase: SessionClient): Promise<CloseDefaults> {
@@ -149,13 +149,20 @@ export async function getCloseDefaults(supabase: SessionClient): Promise<CloseDe
       .select("close_surplus, close_overspend, close_overspend_fund_id"),
   );
   const row = rows[0];
-  const kind = row?.close_overspend ?? null;
-  const fundId = row?.close_overspend_fund_id ?? null;
   return {
     surplus: row?.close_surplus ?? "keep_pouring",
-    overspend:
-      kind === "one_fund" ? (fundId ? { kind, fundId } : null) : kind === null ? null : { kind },
+    overspend: toOverspend(row?.close_overspend ?? null, row?.close_overspend_fund_id ?? null),
   };
+}
+
+/** After a combination nothing is preselected, nor for `leave`, from before ADR-0025. */
+function toOverspend(
+  kind: OverspendPreset["kind"] | "leave" | "combined" | null,
+  fundId: string | null,
+): OverspendPreset | null {
+  if (kind === null || kind === "leave" || kind === "combined") return null;
+  if (kind !== "one_fund") return { kind };
+  return fundId ? { kind, fundId } : null;
 }
 
 /**

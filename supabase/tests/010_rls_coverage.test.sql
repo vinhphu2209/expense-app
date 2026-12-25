@@ -119,7 +119,7 @@ select is(
       and (has_function_privilege('anon', p.oid, 'execute')
            or has_function_privilege('authenticated', p.oid, 'execute'))),
   array[
-    'fn_assert_month_open', 'fn_close_month', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
+    'fn_assert_month_open', 'fn_close_month', 'fn_close_month_with_parts', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
     'fn_fund_balances', 'fn_ingest_expense', 'fn_ingest_options', 'fn_initialize_user', 'fn_month_net', 'fn_open_debt', 'fn_pay_installments', 'fn_reopen_month', 'fn_repayments',
     'fn_save_budget', 'fn_start_repayment', 'fn_stop_repayment', 'fn_take_back_installments', 'fn_undo_cover'
   ]::text[],
@@ -131,7 +131,7 @@ select is(
     where n.nspname = 'public'
       and (has_function_privilege('anon', p.oid, 'execute')
            or (p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')))),
-  array['fn_close_month', 'fn_ingest_expense', 'fn_ingest_options', 'fn_reopen_month']::text[],
+  array['fn_close_month', 'fn_close_month_with_parts', 'fn_ingest_expense', 'fn_ingest_options', 'fn_reopen_month']::text[],
   'only the close functions and the ingest, which needs a token, run with more rights than the caller'
 );
 select is(
@@ -197,7 +197,7 @@ select is(
     'recurring_bills.ck_recurring_bills_expense_or_transfer', 'recurring_bills.ck_recurring_bills_months',
     'recurring_bills.ck_recurring_bills_name_length',
     'repayments.ck_repayments_amounts', 'repayments.ck_repayments_distinct_envelopes',
-    'repayments.ck_repayments_first_month_first_day',
+    'repayments.ck_repayments_first_month_first_day', 'repayments.ck_repayments_loan',
     'settings.ck_settings_emergency_target_months_range', 'settings.ck_settings_overspend_alert_pct_range',
     'transactions.ck_transactions_amount_positive', 'transactions.ck_transactions_bill_month', 'transactions.ck_transactions_bill_not_income',
     'transactions.ck_transactions_client_id_required',

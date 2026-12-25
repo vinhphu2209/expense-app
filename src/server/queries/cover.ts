@@ -58,6 +58,7 @@ export async function getRepayments(
       payerId: row.payer_envelope_id,
       fundId: row.fund_id,
       coveredId: row.covered_envelope_id,
+      closedMonth: row.closed_month,
       total: row.total,
       monthly: row.monthly,
       paid: row.paid,

@@ -8,10 +8,13 @@ import {
   type CloseMonthInput,
   CloseMonthSchema,
   isCurrentOrNextMonth,
+  isReadyToClose,
   type MonthKey,
   monthKeyOf,
   MonthKeySchema,
+  negateVnd,
   planMonthClose,
+  presetOf,
   type SaveBudgetInput,
   SaveBudgetSchema,
 } from "@/lib/domain";
@@ -71,11 +74,9 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
   const session = await getSession();
   if (session === null) return fail("unauthenticated");
 
-  const { month, surplus, overspend, expectedNet, expectedFunds } = parsed.data;
+  const { month, surplus, overspend, choice, expectedNet, expectedFunds } = parsed.data;
   // A month that has not started has no real spending yet.
   if (month > monthKeyOf(new Date())) return fail("invalid_input");
-  // Overspending needs a choice: there is no hidden default (ADR-0018).
-  if (expectedNet < 0 && overspend === null) return fail("invalid_input");
   const [overview, envelopes] = await Promise.all([
     getMonthOverview(session.supabase, month),
     getEnvelopes(session.supabase),
@@ -83,11 +84,8 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
   if (overview === null) return fail("not_found");
   if (overview.isClosed) return fail("month_already_closed");
 
-  const plan = planMonthClose({
-    ...toCloseInput(overview, envelopes),
-    surplus,
-    overspend: overspend ?? { kind: "leave" },
-  });
+  const numbers = toCloseInput(overview, envelopes);
+  const plan = planMonthClose({ ...numbers, surplus, overspend });
   const seen = new Map(expectedFunds.map((fund) => [fund.envelopeId, fund]));
   const isUnchanged =
     plan.net === expectedNet &&
@@ -98,8 +96,10 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
       return expected?.before === fund.before && expected.change === fund.change;
     });
   if (!isUnchanged) return fail("month_changed");
+  // The parts do not cover the overspending exactly (ADR-0025, ADR-0026).
+  if (!isReadyToClose(plan)) return fail("invalid_input");
 
-  const { error } = await session.supabase.rpc("fn_close_month", {
+  const shared = {
     p_month: month,
     p_expected_net: plan.net,
     p_changes: plan.funds.map((fund) => ({
@@ -107,14 +107,33 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
       before: fund.before,
       change: fund.change,
     })),
-    p_unassigned: plan.unassigned,
-    p_uncovered: plan.uncovered,
     p_carried_out: plan.carriedOut,
     p_surplus: surplus,
-    // The generated types do not know that these two accept null.
-    p_overspend: (overspend?.kind ?? null) as NonNullable<typeof overspend>["kind"],
-    p_overspend_fund_id: (overspend?.kind === "one_fund" ? overspend.fundId : null) as string,
-  });
+  };
+  // The generated types do not know that these arguments accept null.
+  const none = null as unknown as string;
+  const preset = presetOf(choice, overspend, negateVnd(plan.net), numbers.funds);
+  const { error } =
+    plan.net < 0
+      ? await session.supabase.rpc("fn_close_month_with_parts", {
+          ...shared,
+          p_overspend: preset?.kind ?? "combined",
+          p_overspend_fund_id: preset?.kind === "one_fund" ? preset.fundId : none,
+          p_cuts: plan.cuts.map((cut) => ({ envelope_id: cut.envelopeId, amount: cut.amount })),
+          p_loans: plan.loans.map((loan) => ({
+            fund_id: loan.fundId,
+            payer_id: loan.payerId,
+            amount: loan.amount,
+            monthly: loan.monthly,
+          })),
+        })
+      : await session.supabase.rpc("fn_close_month", {
+          ...shared,
+          p_unassigned: plan.unassigned,
+          p_uncovered: plan.uncovered,
+          p_overspend: none as "combined",
+          p_overspend_fund_id: none,
+        });
   if (!error) revalidatePath("/", "layout");
   return toResult(error);
 }

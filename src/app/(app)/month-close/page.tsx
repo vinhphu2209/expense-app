@@ -6,8 +6,9 @@ import { ReopenButton } from "@/components/month-close/reopen-button";
 import { UnsentWarning } from "@/components/offline/unsent-warning";
 import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
-import { addMonths, listShortItems, monthKeyOf, monthRange } from "@/lib/domain";
+import { addMonths, listShortItems, monthKeyOf, monthRange, nextBudgets } from "@/lib/domain";
 import { closeMonth, reopenMonth } from "@/server/actions/budget";
+import { getRepayments } from "@/server/queries/cover";
 import {
   countPending,
   ensureMonth,
@@ -26,9 +27,11 @@ export default async function MonthClosePage(): Promise<ReactElement> {
   const current = monthKeyOf(new Date());
   await ensureMonth(supabase, current);
   const month = (await getMonthToClose(supabase)) ?? current;
-  const [overview, previous, envelopes, defaults, pending] = await Promise.all([
+  const [overview, next, previous, repayments, envelopes, defaults, pending] = await Promise.all([
     getMonthOverview(supabase, month),
+    getMonthOverview(supabase, addMonths(month, 1)),
     getMonthOverview(supabase, addMonths(month, -1)),
+    getRepayments(supabase, month),
     getEnvelopes(supabase),
     getCloseDefaults(supabase),
     countPending(supabase, monthRange(month).to),
@@ -52,6 +55,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           shortCount={listShortItems(overview.lines, envelopes).length}
           numbers={toCloseInput(overview, envelopes)}
           envelopes={envelopes}
+          budgets={nextBudgets(overview, next, repayments, envelopes)}
           defaults={defaults}
           onClose={closeMonth}
         />

@@ -127,19 +127,22 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 
 | Option | Effect |
 | --- | --- |
-| `leave` | Nothing moves. The wizard shows how much fund balances exceed the money really left |
 | `one_fund` | Taken from one fund the user picks (Emergency is one of them) |
 | `split_funds` | Taken from all funds by their pour percentages |
 | `next_month` | Carried into next month and subtracted from that month's `net` |
+| `combined` | Divided by the user over the parts below ([ADR-0026](adr/0026-combine-ways-to-cover-overspending.md)) |
 
-- A fund never gives more than its positive balance. Anything not covered is shown as uncovered.
-- Every option shows a preview of all fund balances before the user confirms.
-- The first time, no overspend option is preselected. Later the last choice is preselected and can be changed.
+A combination has any number of parts, which add up to exactly the overspend: from a fund for good; borrowed from a fund and paid back in monthly installments from the budget of a chosen regular envelope, starting next month; taken from next month's budget of a regular envelope, up to what is left after installments; carried into next month.
+
+- A fund never gives more than its positive balance. When the chosen funds do not have enough, the month cannot be closed: the user picks another way ([ADR-0025](adr/0025-cover-overspending-before-closing.md)).
+- Overspending cannot be left as it is. Months closed that way earlier keep their result.
+- Every option shows a preview of all fund balances before the user confirms, and of the lowered budgets and installments of a combination.
+- The first time, no overspend option is preselected. Later the last choice is preselected and can be changed; after a combination nothing is preselected.
 - The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.
 - Next month's budget is created by copying the closed month's income and percentages. It can also be created ahead from the budget page; closing then keeps it as it is.
 - Months are closed in order. Expenses and the budget of a closed month, and of every month before it, are frozen. Old data is therefore imported before the first close.
 - A month with expenses that have no envelope yet (pending) cannot be closed.
-- **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
+- **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, budget cuts and all installments of its loans included, then it can be closed again.
 
 **Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
 

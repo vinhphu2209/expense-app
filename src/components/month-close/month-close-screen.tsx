@@ -23,18 +23,25 @@ import {
   type CloseMonthInput,
   type Envelope,
   formatVnd,
+  isReadyToClose,
   type MonthCloseInput,
   type MonthKey,
   monthNet,
   negateVnd,
-  type OverspendOption,
+  type OverspendPart,
+  type OverspendPreset,
   planMonthClose,
+  presetParts,
   type SurplusOption,
+  type Vnd,
+  ZERO_VND,
 } from "@/lib/domain";
 
 import { ClosePreview } from "./close-preview";
 import { OptionList } from "./option-list";
-import { overspendOptions, surplusOptions } from "./options";
+import { overspendOptions, type SelectedOverspend, surplusOptions } from "./options";
+import { OverspendForm } from "./overspend-form";
+import { areRowsValid, partOf, type PartRow, rowOf } from "./overspend-rows";
 
 export type MonthCloseScreenProps = {
   month: MonthKey;
@@ -44,7 +51,9 @@ export type MonthCloseScreenProps = {
   shortCount: number;
   numbers: Pick<MonthCloseInput, "regular" | "funds" | "carriedIn">;
   envelopes: Envelope[];
-  defaults: { surplus: SurplusOption; overspend: OverspendOption | null };
+  /** What every envelope has to spend next month. */
+  budgets: ReadonlyMap<string, Vnd>;
+  defaults: { surplus: SurplusOption; overspend: OverspendPreset | null };
   onClose: (input: CloseMonthInput) => Promise<ActionResult>;
 };
 
@@ -54,6 +63,7 @@ export function MonthCloseScreen({
   shortCount,
   numbers,
   envelopes,
+  budgets,
   defaults,
   onClose,
 }: MonthCloseScreenProps): ReactElement {
@@ -61,7 +71,8 @@ export function MonthCloseScreen({
   const [surplus, setSurplus] = useState(defaults.surplus);
   const [isConfirming, setIsConfirming] = useState(false);
   const funds = envelopes.filter((envelope) => envelope.isFund && !envelope.isArchived);
-  const [overspend, setOverspend] = useState(() => {
+  const [rows, setRows] = useState<PartRow[]>([]);
+  const [choice, setChoice] = useState<SelectedOverspend | null>(() => {
     const last = defaults.overspend;
     // The fund of the last close may be archived now; then the user chooses again.
     return last?.kind === "one_fund" && !funds.some((fund) => fund.id === last.fundId)
@@ -71,10 +82,31 @@ export function MonthCloseScreen({
 
   const net = monthNet(numbers.regular, numbers.carriedIn);
   const isOver = net < 0;
-  const needsChoice = isOver && overspend === null;
-  const plan = needsChoice
-    ? null
-    : planMonthClose({ ...numbers, surplus, overspend: overspend ?? { kind: "leave" } });
+  const isCombined = isOver && choice?.kind === "combined";
+  const missing = isOver ? negateVnd(net) : ZERO_VND;
+  const limits = {
+    balances: new Map(numbers.funds.map((fund) => [fund.envelopeId, fund.balance])),
+    budgets,
+  };
+  const partsOf = (from: SelectedOverspend | null): OverspendPart[] => {
+    if (from === null) return [];
+    return from.kind === "combined"
+      ? rows.flatMap((row) => partOf(row) ?? [])
+      : presetParts(from, missing, numbers.funds);
+  };
+  const overspend = partsOf(choice);
+  const plan =
+    isOver && choice === null ? null : planMonthClose({ ...numbers, surplus, overspend });
+  const canClose =
+    plan !== null && isReadyToClose(plan) && (!isCombined || areRowsValid(rows, limits));
+
+  function choose(next: SelectedOverspend): void {
+    // Start from what was chosen before, so that a fund with too little only needs one more way.
+    if (next.kind === "combined" && rows.length === 0) {
+      setRows(overspend.map((part) => rowOf(part, crypto.randomUUID())));
+    }
+    setChoice(next);
+  }
 
   return (
     <div className="flex flex-col gap-6 px-4 py-4">
@@ -102,9 +134,9 @@ export function MonthCloseScreen({
       {isOver ? (
         <OptionList
           legend="Bù phần vượt chi bằng cách nào?"
-          options={overspendOptions(funds, overspend)}
-          value={overspend?.kind ?? null}
-          onChange={setOverspend}
+          options={overspendOptions(funds, choice)}
+          value={choice?.kind ?? null}
+          onChange={choose}
         />
       ) : net > 0 ? (
         <OptionList
@@ -115,14 +147,14 @@ export function MonthCloseScreen({
         />
       ) : null}
 
-      {overspend?.kind === "one_fund" && isOver ? (
+      {choice?.kind === "one_fund" && isOver ? (
         <label className="flex flex-col gap-2 text-sm font-medium">
           Lấy từ quỹ
           <select
             className="h-12 rounded-lg border bg-background px-3 text-base"
-            value={overspend.fundId}
+            value={choice.fundId}
             onChange={(event) => {
-              setOverspend({ kind: "one_fund", fundId: event.target.value });
+              setChoice({ kind: "one_fund", fundId: event.target.value });
             }}
           >
             {funds.map((fund) => (
@@ -134,15 +166,32 @@ export function MonthCloseScreen({
         </label>
       ) : null}
 
+      {isCombined ? (
+        <OverspendForm
+          month={month}
+          missing={missing}
+          rows={rows}
+          envelopes={envelopes}
+          limits={limits}
+          onChange={setRows}
+        />
+      ) : null}
+
       {plan ? (
-        <ClosePreview plan={plan} envelopes={envelopes} />
+        <ClosePreview
+          month={month}
+          plan={plan}
+          envelopes={envelopes}
+          budgets={budgets}
+          isCombined={isCombined}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">Chọn một cách để xem trước số dư các quỹ.</p>
       )}
 
       <Button
         className="h-12 text-base"
-        disabled={plan === null || isPending}
+        disabled={!canClose || isPending}
         onClick={() => {
           setIsConfirming(true);
         }}
@@ -174,7 +223,8 @@ export function MonthCloseScreen({
                     onClose({
                       month,
                       surplus,
-                      overspend: isOver ? overspend : null,
+                      overspend: isOver ? overspend : [],
+                      choice: isOver ? (choice?.kind ?? null) : null,
                       expectedNet: plan.net,
                       expectedFunds: plan.funds.map(({ envelopeId, before, change }) => ({
                         envelopeId,
