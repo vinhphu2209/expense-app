@@ -25,7 +25,7 @@ import {
   type CreateTransactionInput,
   CreateTransactionSchema,
   type Envelope,
-  type EnvelopeAlert,
+  type EnvelopeState,
   localDayOf,
   type SplitBillInput,
   SplitBillSchema,
@@ -65,8 +65,6 @@ export type QuickAddPrefill = {
   note?: string | undefined;
 };
 
-type EnvelopeState = { envelopeId: string; alert: EnvelopeAlert };
-
 export type QuickAddScreenProps = {
   accounts: Account[];
   envelopes: Envelope[];
@@ -74,7 +72,7 @@ export type QuickAddScreenProps = {
   prefill?: QuickAddPrefill | undefined;
   onSave: (
     input: CreateTransactionInput,
-  ) => Promise<ActionResult<{ id: string; alert: EnvelopeAlert | null }>>;
+  ) => Promise<ActionResult<{ id: string; alerts: EnvelopeState[] }>>;
   onSaveSplit: (input: SplitBillInput) => Promise<ActionResult<{ alerts: EnvelopeState[] }>>;
 };
 
@@ -130,6 +128,8 @@ export function QuickAddScreen({
   const [accountDrawerMode, setAccountDrawerMode] = useState<"from" | "to" | null>(null);
   const [dateDrawerOpen, setDateDrawerOpen] = useState<boolean>(false);
   const [splitDrawerOpen, setSplitDrawerOpen] = useState<boolean>(false);
+  // Kept while the drawer closes: saving clears the amount.
+  const [splitTotal, setSplitTotal] = useState<Vnd | null>(null);
 
   // Kept until the server confirms the entry, so that a retry is recognised as the same one.
   const attemptRef = useRef<SaveAttempt | null>(null);
@@ -229,14 +229,7 @@ export function QuickAddScreen({
       toast.error(errorMessage("invalid_input"));
       return;
     }
-    await send(attempt, parsed.data.fields.amount, async () => {
-      const result = await onSave(input);
-      if (!result.ok) return result;
-      const { alert } = result.data;
-      const alerts =
-        alert && effectiveEnvelopeId ? [{ envelopeId: effectiveEnvelopeId, alert }] : [];
-      return { ok: true, data: { alerts } };
-    });
+    await send(attempt, parsed.data.fields.amount, () => onSave(input));
   }
 
   async function handleSaveSplit(parts: SplitPart[]): Promise<void> {
@@ -491,7 +484,10 @@ export function QuickAddScreen({
             type="button"
             variant="outline"
             disabled={isSaving || parsedAmount === null || effectiveAccountId === null}
-            onClick={() => setSplitDrawerOpen(true)}
+            onClick={() => {
+              setSplitTotal(parsedAmount);
+              setSplitDrawerOpen(true);
+            }}
             className="h-11 rounded-xl px-3"
           >
             <Split aria-hidden />
@@ -554,10 +550,10 @@ export function QuickAddScreen({
         onSelect={setToAccountId}
       />
 
-      {parsedAmount !== null && (
+      {splitTotal !== null && (
         <SplitDrawer
           open={splitDrawerOpen}
-          total={parsedAmount}
+          total={splitTotal}
           envelopes={envelopes}
           firstEnvelopeId={effectiveEnvelopeId}
           isSaving={isSaving}

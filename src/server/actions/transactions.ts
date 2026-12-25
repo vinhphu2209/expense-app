@@ -7,7 +7,7 @@ import {
   type ActionResult,
   type CreateTransactionInput,
   CreateTransactionSchema,
-  type EnvelopeAlert,
+  type EnvelopeState,
   monthKeyOf,
   type SplitBillInput,
   SplitBillSchema,
@@ -17,9 +17,15 @@ import {
 } from "@/lib/domain";
 
 import { fail, toErrorCode } from "../errors";
-import { getEnvelopeAlert } from "../queries/alerts";
+import { getEnvelopeAlerts } from "../queries/alerts";
 import { getSession, type SessionClient } from "../session";
-import { isSameEntry, toRow, type TransactionRow } from "../transaction-row";
+import {
+  isSameBill,
+  isSameEntry,
+  SAVED_ROW_COLUMNS,
+  toRow,
+  type TransactionRow,
+} from "../transaction-row";
 
 import "server-only";
 
@@ -32,7 +38,7 @@ const UNIQUE_VIOLATION = "23505";
  */
 export async function createTransaction(
   input: CreateTransactionInput,
-): Promise<ActionResult<{ id: string; alert: EnvelopeAlert | null }>> {
+): Promise<ActionResult<{ id: string; alerts: EnvelopeState[] }>> {
   const parsed = CreateTransactionSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const session = await getSession();
@@ -53,9 +59,7 @@ export async function createTransaction(
   if (id === undefined) {
     const saved = await session.supabase
       .from("transactions")
-      .select(
-        "id, type, amount, account_id, to_account_id, envelope_id, note, occurred_at, deleted_at",
-      )
+      .select(`id, ${SAVED_ROW_COLUMNS}`)
       .eq("client_id", clientId)
       .single();
     if (saved.error) return fail(toErrorCode(saved.error));
@@ -66,10 +70,8 @@ export async function createTransaction(
     id = saved.data.id;
   }
   revalidatePath("/", "layout");
-  return { ok: true, data: { id, alert: await alertAfter(session.supabase, row) } };
+  return { ok: true, data: { id, alerts: await alertsAfter(session.supabase, [row]) } };
 }
-
-export type SplitAlert = { envelopeId: string; alert: EnvelopeAlert };
 
 /**
  * Saves a bill as one expense per envelope: all of them or none. The first part uses the bill's id
@@ -78,7 +80,7 @@ export type SplitAlert = { envelopeId: string; alert: EnvelopeAlert };
  */
 export async function createSplit(
   input: SplitBillInput,
-): Promise<ActionResult<{ alerts: SplitAlert[] }>> {
+): Promise<ActionResult<{ alerts: EnvelopeState[] }>> {
   const parsed = SplitBillSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const session = await getSession();
@@ -98,11 +100,11 @@ export async function createSplit(
   if (created.error?.code === UNIQUE_VIOLATION) {
     const saved = await supabase
       .from("transactions")
-      .select("type, amount, account_id, to_account_id, envelope_id, note, occurred_at, deleted_at")
+      .select(SAVED_ROW_COLUMNS)
       .or(`split_id.eq.${splitId},client_id.eq.${splitId}`);
     if (saved.error) return fail(toErrorCode(saved.error));
     const old = saved.data.map((row) => ({ ...row, amount: toVnd(row.amount) }));
-    if (old.length !== rows.length || !rows.every((row) => old.some((o) => isSameEntry(o, row)))) {
+    if (!isSameBill(old, splitId, rows)) {
       revalidatePath("/", "layout");
       return fail("already_saved");
     }
@@ -110,27 +112,22 @@ export async function createSplit(
     return fail(toErrorCode(created.error));
   }
   revalidatePath("/", "layout");
-
-  const alerts = await Promise.all(
-    parts.map(async ({ envelopeId }, index) => {
-      const row = rows[index];
-      const alert = row ? await alertAfter(supabase, row) : null;
-      return alert ? [{ envelopeId, alert }] : [];
-    }),
-  );
-  return { ok: true, data: { alerts: alerts.flat() } };
+  return { ok: true, data: { alerts: await alertsAfter(supabase, rows) } };
 }
 
 /** The entry is saved already, so a failed lookup only means that no alert is shown. */
-async function alertAfter(
+async function alertsAfter(
   supabase: SessionClient,
-  row: TransactionRow,
-): Promise<EnvelopeAlert | null> {
-  if (row.type !== "expense" || row.envelope_id === null) return null;
+  rows: readonly TransactionRow[],
+): Promise<EnvelopeState[]> {
+  const envelopeIds = rows.flatMap((row) => row.envelope_id ?? []);
+  const [first] = rows;
+  if (!first || envelopeIds.length === 0) return [];
   try {
-    return await getEnvelopeAlert(supabase, row.envelope_id, monthKeyOf(new Date(row.occurred_at)));
+    // The parts of a bill have the same date.
+    return await getEnvelopeAlerts(supabase, envelopeIds, monthKeyOf(new Date(first.occurred_at)));
   } catch {
-    return null;
+    return [];
   }
 }
 

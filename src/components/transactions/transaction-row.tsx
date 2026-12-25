@@ -68,7 +68,9 @@ export function TransactionRow({
           {transaction.type === "expense" && envelope?.isArchived && (
             <Badge variant="secondary">Đã lưu trữ</Badge>
           )}
-          {transaction.isSplit && <Badge variant="outline">Tách</Badge>}
+          {transaction.type === "expense" && transaction.isSplit && (
+            <Badge variant="outline">Tách</Badge>
+          )}
           {transaction.isLocked && (
             <>
               <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />

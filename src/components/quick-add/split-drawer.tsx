@@ -95,69 +95,71 @@ function SplitForm({
         if (parts && !isSaving) onSave(parts);
       }}
     >
-      <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-        <li className="flex items-center gap-2">
-          <EnvelopeSelect label="Danh mục 1" value={first} onChange={setFirst}>
-            {options(first)}
-          </EnvelopeSelect>
-          <output
-            aria-label="Phần còn lại"
-            className="w-32 shrink-0 px-2.5 text-right text-base font-medium tabular-nums"
-          >
-            {formatVnd(remainder)}
-          </output>
-          <span className="size-11 shrink-0" aria-hidden />
-        </li>
-        {others.map((part, index) => (
-          <li key={part.key} className="flex items-center gap-2">
-            <EnvelopeSelect
-              label={`Danh mục ${index + 2}`}
-              value={part.envelopeId}
-              onChange={(envelopeId) => {
-                change(part.key, { envelopeId });
-              }}
-            >
-              {options(part.envelopeId)}
+      <fieldset disabled={isSaving} className="contents">
+        <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+          <li className="flex items-center gap-2">
+            <EnvelopeSelect label="Danh mục 1" value={first} onChange={setFirst}>
+              {options(first)}
             </EnvelopeSelect>
-            <AmountInput
-              aria-label={`Số tiền danh mục ${index + 2}`}
-              placeholder="0"
-              className="w-32 shrink-0"
-              value={part.amount}
-              onChange={(amount) => {
-                change(part.key, { amount });
-              }}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11 shrink-0"
-              aria-label={`Bỏ danh mục ${index + 2}`}
-              disabled={others.length === 1}
-              onClick={() => {
-                setOthers((current) => current.filter(({ key }) => key !== part.key));
-              }}
+            <output
+              aria-label="Phần còn lại"
+              className="w-32 shrink-0 px-2.5 text-right text-base font-medium tabular-nums"
             >
-              <X aria-hidden />
-            </Button>
+              {formatVnd(remainder)}
+            </output>
+            <span className="size-11 shrink-0" aria-hidden />
           </li>
-        ))}
-      </ul>
-      {others.length + 1 < Math.min(MAX_SPLIT_PARTS, envelopes.length) ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11"
-          onClick={() => {
-            setOthers((current) => [...current, { key: nextKey, envelopeId: "", amount: null }]);
-            setNextKey(nextKey + 1);
-          }}
-        >
-          <Plus aria-hidden />
-          Thêm danh mục
-        </Button>
-      ) : null}
+          {others.map((part, index) => (
+            <li key={part.key} className="flex items-center gap-2">
+              <EnvelopeSelect
+                label={`Danh mục ${index + 2}`}
+                value={part.envelopeId}
+                onChange={(envelopeId) => {
+                  change(part.key, { envelopeId });
+                }}
+              >
+                {options(part.envelopeId)}
+              </EnvelopeSelect>
+              <AmountInput
+                aria-label={`Số tiền danh mục ${index + 2}`}
+                placeholder="0"
+                className="w-32 shrink-0"
+                value={part.amount}
+                onChange={(amount) => {
+                  change(part.key, { amount });
+                }}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11 shrink-0"
+                aria-label={`Bỏ danh mục ${index + 2}`}
+                disabled={others.length === 1}
+                onClick={() => {
+                  setOthers((current) => current.filter(({ key }) => key !== part.key));
+                }}
+              >
+                <X aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {others.length + 1 < Math.min(MAX_SPLIT_PARTS, envelopes.length) ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => {
+              setOthers((current) => [...current, { key: nextKey, envelopeId: "", amount: null }]);
+              setNextKey(nextKey + 1);
+            }}
+          >
+            <Plus aria-hidden />
+            Thêm danh mục
+          </Button>
+        ) : null}
+      </fieldset>
       {remainder <= 0 ? (
         <p role="alert" className="text-sm text-destructive">
           {remainder < 0

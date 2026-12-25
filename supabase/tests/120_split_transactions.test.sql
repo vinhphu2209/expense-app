@@ -1,7 +1,7 @@
 -- Splitting one bill across envelopes (#38): all parts or none, and a retry saves nothing twice.
 begin;
 
-select plan(5);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -39,6 +39,27 @@ select is(
   (select sum(amount) from public.transactions where split_id = 'c0000000-0000-0000-0000-000000000001'),
   450000::numeric, 'the refused retry left no extra part'
 );
+
+select throws_like(
+  $$ insert into public.transactions (occurred_at, type, amount, account_id, envelope_id, client_id, split_id)
+     values
+       ('2026-12-10T12:00:00+07:00', 'expense', 1000, 'a0000000-0000-0000-0000-000000000001',
+        'a0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000002'),
+       ('2026-12-10T12:00:00+07:00', 'expense', 0, 'a0000000-0000-0000-0000-000000000001',
+        'a0000000-0000-0000-0000-000000000004', gen_random_uuid(), 'c0000000-0000-0000-0000-000000000002') $$,
+  '%ck_transactions_amount_positive%', 'a bill with a wrong part is refused'
+);
+select is_empty(
+  $$ select 1 from public.transactions where split_id = 'c0000000-0000-0000-0000-000000000002' $$,
+  'and none of its parts is saved'
+);
+
+-- A retry whose first answer was lost, sent after the month was closed.
+reset role;
+insert into public.budget_months (user_id, month, closed_at, closed_net, closed_uncovered, closed_unassigned)
+  values ('11111111-1111-1111-1111-111111111111', '2026-12-01', now(), 0, 0, 0);
+set local role authenticated;
+select throws_ok('save_bill', '23505', null, 'in a closed month a retry is still recognised as saved');
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 select is_empty(
