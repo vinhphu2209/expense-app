@@ -18,8 +18,10 @@ export const RepaymentSchema = z.object({
   id: z.uuid(),
   payerId: z.uuid(),
   fundId: z.uuid(),
-  /** The envelope that the fund covered; null when the fund itself is below zero. */
+  /** The envelope that the fund covered; null when the fund itself is below zero, or for a loan. */
   coveredId: z.uuid().nullable(),
+  /** Set for a loan: the month whose overspending the fund paid when it was closed (ADR-0026). */
+  closedMonth: MonthKeySchema.nullable(),
   total: VndAmountSchema,
   monthly: VndAmountSchema,
   paid: VndPlannedSchema,
@@ -71,6 +73,8 @@ export function openDebt(debt: Debt, plans: readonly Repayment[], month: MonthKe
   const own = plans.filter(
     (plan) =>
       plan.fundId === debt.fundId &&
+      // What a fund lent is not the debt of a fund below zero.
+      plan.closedMonth === null &&
       plan.coveredId === debt.coveredId &&
       (debt.coveredId === null || plan.firstMonth === addMonths(month, 1)),
   );

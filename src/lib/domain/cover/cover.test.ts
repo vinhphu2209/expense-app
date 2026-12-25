@@ -11,8 +11,10 @@ import {
   monthsToRefill,
   mostFrom,
   nextBudget,
+  nextBudgets,
   nextContributions,
   openDebt,
+  type Repayment,
   RepaymentSchema,
   StartRepaymentSchema,
   UndoCoverSchema,
@@ -176,6 +178,7 @@ describe("repayments", () => {
       payerId: id(2),
       fundId: id(1),
       coveredId: null,
+      closedMonth: null,
       total: 100_000,
       monthly: 50_000,
       paid: 0,
@@ -212,6 +215,31 @@ describe("repayments", () => {
     expect(monthsToRefill(debt, toVnd(100_000), [plan({ isStopped: true })])).toBe(3);
     const payer = plan({ payerId: id(1), fundId: id(3) });
     expect(monthsToRefill(debt, toVnd(100_000), [payer])).toBe(4);
+  });
+
+  it("does not count a loan of a month close as paying back a fund below zero", () => {
+    const loan = plan({ closedMonth: "2026-12-01", total: 250_000 });
+    expect(openDebt(debt, [loan], december)).toBe(250_000);
+  });
+
+  it("knows what every envelope has to spend next month", () => {
+    const lines = [line(2, 0, 0, 50), line(3, 0, 0, 10)];
+    const thisMonth = { month: december, income: toVnd(1_000_000), lines };
+    const all = [envelope(1, true), envelope(2, false), envelope(3, false)];
+    const next = (plans: Repayment[], envelopes = all) => [
+      ...nextBudgets(thisMonth, null, plans, envelopes).values(),
+    ];
+    expect(next([plan({ monthly: 40_000 })])).toEqual([460_000, 100_000]);
+    expect(next([plan({ paid: 90_000 })])).toEqual([490_000, 100_000]);
+    // Nothing is taken for a plan that is over, starts later, or has an archived fund.
+    expect(next([plan({ paid: 100_000, paidLater: 50_000 })])).toEqual([500_000, 100_000]);
+    expect(next([plan({ firstMonth: "2027-02-01" })])).toEqual([500_000, 100_000]);
+    expect(next([plan({})], [envelope(1, true, true), ...all.slice(1)])).toEqual([
+      500_000, 100_000,
+    ]);
+    // A planned month has already paid the installment, as a movement.
+    const planned = { lines: [{ ...line(2, 0, 500_000), moved: toVnd(-40_000) }] };
+    expect([...nextBudgets(thisMonth, planned, [plan({})], all).values()]).toEqual([460_000]);
   });
 
   it("takes other installments off the payer's next budget", () => {

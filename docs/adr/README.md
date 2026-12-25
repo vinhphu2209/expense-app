@@ -29,3 +29,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0023](0023-api-tokens-checked-in-the-database.md) | Check API tokens in the database, without a secret key in the app | Accepted | 2026-12-25 |
 | [0024](0024-offline-entries-in-local-storage.md) | Keep unsent entries in localStorage and one page in a small service worker | Accepted | 2026-12-25 |
 | [0025](0025-cover-overspending-before-closing.md) | Close a month only when its overspending is covered | Accepted | 2026-12-25 |
+| [0026](0026-combine-ways-to-cover-overspending.md) | Combine several ways to cover overspending | Accepted | 2026-12-25 |

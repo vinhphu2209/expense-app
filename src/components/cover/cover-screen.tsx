@@ -103,7 +103,13 @@ export function CoverScreen({
     openDebt({ fundId: envelope.id, coveredId: null, owed: short }, repayments, month);
   const planNote = (short: ShortItem): string | null => {
     if (
-      repayments.some((p) => isRunning(p) && p.fundId === short.envelope.id && p.coveredId === null)
+      repayments.some(
+        (p) =>
+          isRunning(p) &&
+          p.fundId === short.envelope.id &&
+          p.coveredId === null &&
+          p.closedMonth === null,
+      )
     ) {
       return "Đang trả dần. Muốn bù ngay thì dừng kế hoạch ở dưới trước.";
     }
