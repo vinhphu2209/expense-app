@@ -122,8 +122,8 @@ While `release/0.2.0` is open:
 When UAT passes:
 
 ```bash
-# 4. Merge release → main with a MERGE COMMIT (after Phú's UAT acceptance comment
-#    on the release PR)
+# 4. Merge release → main with a MERGE COMMIT (after Phú's go-ahead in chat;
+#    note it in a comment on the release PR)
 /merge <release-pr>
 
 # 5. Tag main and publish the GitHub Release
@@ -139,7 +139,7 @@ gh pr create --base develop --title "chore(release): back-merge v0.2.0 into deve
 /merge <back-merge-pr>
 ```
 
-The tag push triggers the production deployment (database migrations first, then the app), gated by the `production` GitHub Environment. See [environments §3](../operations/environments.md#3-deployment-pipeline).
+The tag push triggers the production deployment (database migrations first, then the app), with no further approval, so push it only after Phú's go-ahead for this release ([ADR-0022](../adr/0022-release-on-go-ahead-in-chat.md)). See [environments §3](../operations/environments.md#3-deployment-pipeline).
 
 ### 4.3 Hotfix
 

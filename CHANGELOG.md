@@ -6,6 +6,18 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Next month's budget can be made before the month starts.
+- Cover envelopes and funds below zero one by one, from the envelopes or funds you choose, and undo it while the month is open.
+- Pay a large shortfall back in monthly installments, taken from the budget of an envelope you choose.
+
+### Fixed
+
+- An account balance can always be corrected, also when some spending was never recorded.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

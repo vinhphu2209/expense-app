@@ -136,10 +136,14 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 - Every option shows a preview of all fund balances before the user confirms.
 - The first time, no overspend option is preselected. Later the last choice is preselected and can be changed.
 - The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.
-- Next month's budget is created by copying the closed month's income and percentages.
+- Next month's budget is created by copying the closed month's income and percentages. It can also be created ahead from the budget page; closing then keeps it as it is.
 - Months are closed in order. Expenses and the budget of a closed month, and of every month before it, are frozen. Old data is therefore imported before the first close.
 - A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
+
+**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
+
+**Paying back monthly:** a shortfall that is too large for one month can be paid back in installments. A fund below zero stays below zero and gets a fixed amount every month; a regular envelope is first covered from a fund, and then pays that fund back. The user picks which envelope's budget pays, the total and the monthly amount. Each installment is a `manual` movement added when the budget of a month is created, starting with the next month; a month without a budget is skipped, and the last installment is only what is left. One shortfall has one running plan, and what was already paid back is not paid again. Stopping a plan keeps the installments up to the current month. Undoing a cover also ends its plans and takes back everything they paid.
 
 ### 3.6 Income: Gross → Net
 
@@ -366,7 +370,7 @@ Owner key: **CC** = Claude Code (VS Code), **AG** = Antigravity, **P** = Phú. O
 | --- | --- | --- | --- |
 | P0-00a | GitHub repo (public), `main` + `develop`, rulesets, merge settings, labels, milestones, Project board, security features, LICENSE, real username in CODEOWNERS | P + CC | Settings match [branching §7](conventions/branching.md#7-repository-settings-that-enforce-this) and [ADR-0014](adr/0014-public-repository.md); issues created for every row of §6 |
 | P0-00b | CI: `ci.yml` (typecheck, lint, unit, pgTAP, e2e) + PR-title lint; commitlint + lefthook locally | CC | A PR with a bad title or failing test cannot merge (needs P0-01) |
-| P0-00c | Environments: Supabase `expense-uat` + `expense-prod`, Vercel project, GitHub Environments `uat`/`production`, `deploy-uat.yml`, `deploy-prod.yml`, `backup.yml`, restore runbook | CC + P | Tag `v0.1.0` deploys to prod after approval; restore tested on UAT ([environments](operations/environments.md)) |
+| P0-00c | Environments: Supabase `expense-uat` + `expense-prod`, Vercel project, GitHub Environments `uat`/`production`, `deploy-uat.yml`, `deploy-prod.yml`, `backup.yml`, restore runbook | CC + P | Tag `v0.1.0` deploys to prod; restore tested on UAT ([environments](operations/environments.md)) |
 | P0-00d | Architecture docs: C4 context + container, deployment, data model (ERD), security model, API | CC | Mermaid diagrams render on GitHub; linked from `docs/README.md` |
 
 #### P0 app foundation

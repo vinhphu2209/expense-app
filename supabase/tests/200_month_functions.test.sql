@@ -1,7 +1,7 @@
 -- First sign-in, budget saving, closing and reopening a month (#14, #27, #28, #32).
 begin;
 
-select plan(64);
+select plan(65);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -111,7 +111,9 @@ select throws_ok($$ select public.fn_close_month('2026-10-01', -200000,
   (select jsonb_agg(jsonb_build_object('envelope_id', b.envelope_id, 'before', b.balance, 'change', case when b.envelope_id = pg_temp.env('Emergency') then -100000 else 0 end))
      from public.fn_fund_balances('2026-10-01') b, generate_series(1, 2)),
   0, 0, 0, 'keep_pouring', 'split_funds', null) $$, 'invalid_input', 'rejects the same fund twice');
+update public.budget_months set income_planned = 12000000 where month = '2026-11-01';
 select lives_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Emergency": -200000}', 0, 0, 0, 'one_fund') $$, 'takes the overspend from a fund');
+select is((select income_planned from public.budget_months where month = '2026-11-01'), 12000000::bigint, 'closing keeps a next month that was budgeted ahead');
 select is(pg_temp.fund('Emergency', '2026-10-01'), 800000::bigint, 'the fund paid the overspend');
 select is((select close_overspend::text from public.settings), 'one_fund', 'remembers the last choice');
 select public.fn_reopen_month('2026-10-01');

@@ -59,7 +59,7 @@ No reviewer is assigned ([ADR-0019](../adr/0019-agents-are-peers.md)). The autho
 | `src/lib/domain/money/**`, month close, views, `supabase/migrations/**`, RLS, auth, API tokens | Go through `.claude/agents/money-logic-reviewer.md` on the diff and summarise the result in the PR |
 | Anything visible in the app | Run it at 390×844 and attach screenshots with seed data |
 | Rule changes | Summarise them to Phú in chat |
-| `release/*`, `hotfix/*` into `main` | Phú's UAT acceptance comment; Phú approves the production deployment |
+| `release/*`, `hotfix/*` into `main` | Phú's UAT acceptance and go-ahead in chat, noted in a comment on the PR ([ADR-0022](../adr/0022-release-on-go-ahead-in-chat.md)) |
 
 An agent can ask the other one to look at something with a comment `Request for help: …`. Findings are normal PR comments with `file:line`, the problem and a suggested fix. The author answers each one before merging.
 

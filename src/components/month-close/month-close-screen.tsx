@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactElement, useState } from "react";
 
+import { CoverLink } from "@/components/cover/cover-link";
 import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
 import {
@@ -39,6 +40,8 @@ export type MonthCloseScreenProps = {
   month: MonthKey;
   /** The month is not over yet: closing is allowed, but the user should know. */
   isCurrentMonth: boolean;
+  /** Envelopes and funds below zero; they can be covered one by one first. */
+  shortCount: number;
   numbers: Pick<MonthCloseInput, "regular" | "funds" | "carriedIn">;
   envelopes: Envelope[];
   defaults: { surplus: SurplusOption; overspend: OverspendOption | null };
@@ -48,6 +51,7 @@ export type MonthCloseScreenProps = {
 export function MonthCloseScreen({
   month,
   isCurrentMonth,
+  shortCount,
   numbers,
   envelopes,
   defaults,
@@ -93,6 +97,7 @@ export function MonthCloseScreen({
           </p>
         ) : null}
       </section>
+      <CoverLink count={shortCount} />
 
       {isOver ? (
         <OptionList

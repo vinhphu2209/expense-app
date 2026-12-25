@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   CalendarCheck,
   ChevronRight,
   type LucideIcon,
@@ -21,6 +22,12 @@ const LINKS: { href: string; label: string; description: string; icon: LucideIco
     label: "Hóa đơn và nợ",
     description: "Khoản phải trả hằng tháng",
     icon: ReceiptText,
+  },
+  {
+    href: "/cover",
+    label: "Bù khoản âm",
+    description: "Chọn nguồn bù cho từng khoản vượt chi",
+    icon: ArrowLeftRight,
   },
   {
     href: "/month-close",

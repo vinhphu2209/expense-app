@@ -18,7 +18,7 @@ jobs:
     name: backup
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Not `production`: that one waits for an approval. This one only holds a read-only login.
+    # Not `production`: that one can change data. This one only holds a read-only login.
     environment: backup
     env:
       BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}

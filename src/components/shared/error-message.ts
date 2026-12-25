@@ -9,7 +9,7 @@ const MESSAGES: Record<ErrorCode, string> = {
     "Lần lưu trước đã được ghi lại với thông tin cũ. Bạn xem trong Giao dịch, hoặc bấm Lưu lần nữa để tạo khoản mới.",
   bill_already_paid: "Hóa đơn này đã được trả cho tháng đó rồi.",
   month_already_closed: "Tháng này đã đóng. Mở lại tháng nếu bạn cần sửa.",
-  month_changed: "Số liệu vừa thay đổi, bạn xem lại rồi đóng tháng nhé.",
+  month_changed: "Số liệu vừa thay đổi, bạn xem lại rồi thử lại nhé.",
   previous_month_open: "Bạn cần đóng tháng trước đó trước.",
   next_month_closed: "Tháng sau đã đóng nên không mở lại được tháng này.",
   pending_transactions: "Còn khoản chi chưa chọn danh mục trong tháng này.",

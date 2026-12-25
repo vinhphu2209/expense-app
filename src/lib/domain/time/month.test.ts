@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { addMonths, localDayOf, localHourOf, monthKeyOf, MonthKeySchema, monthRange } from ".";
+import {
+  addMonths,
+  isCurrentOrNextMonth,
+  localDayOf,
+  localHourOf,
+  monthKeyOf,
+  MonthKeySchema,
+  monthRange,
+} from ".";
 
 describe("months in Vietnam", () => {
   it("keeps 23:30 on the last day in the old month and midnight in the new one", () => {
@@ -22,6 +30,16 @@ describe("months in Vietnam", () => {
   it("moves across years in both directions", () => {
     expect(addMonths(MonthKeySchema.parse("2026-12-01"), 1)).toBe("2027-01-01");
     expect(addMonths(MonthKeySchema.parse("2026-01-01"), -1)).toBe("2025-12-01");
+  });
+
+  it("still accepts January when the page opened in December is used after midnight", () => {
+    const january = MonthKeySchema.parse("2027-01-01");
+    const before = new Date("2026-12-31T23:59:59+07:00");
+    const after = new Date("2027-01-01T00:00:00+07:00");
+    expect(isCurrentOrNextMonth(january, before)).toBe(true);
+    expect(isCurrentOrNextMonth(january, after)).toBe(true);
+    expect(isCurrentOrNextMonth(addMonths(january, 1), before)).toBe(false);
+    expect(isCurrentOrNextMonth(addMonths(january, -1), after)).toBe(false);
   });
 
   it("rejects anything but the first day of a real month", () => {

@@ -38,16 +38,18 @@ export type FundMonth = {
   moved: Vnd;
 };
 
-/** What went in and out of a fund per month, newest first. */
+/** What went in and out of a fund per month up to `month`, newest first; later months are only plans. */
 export async function getFundHistory(
   supabase: SessionClient,
   envelopeId: string,
+  month: MonthKey,
 ): Promise<FundMonth[]> {
   const rows = unwrap(
     await supabase
       .from("v_envelope_month")
       .select("month, assigned, spent, moved")
       .eq("envelope_id", envelopeId)
+      .lte("month", month)
       .order("month", { ascending: false })
       .limit(24),
   );

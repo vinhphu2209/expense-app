@@ -1,4 +1,5 @@
-# Releases a version tag to production: Phú approves, then backup → database → app → smoke test.
+# Releases a version tag to production: backup → database → app → smoke test.
+# Nothing waits for an approval: push the tag only after Phú's go-ahead in chat (ADR-0022).
 # Everything that can fail without touching production runs first. See docs/operations/environments.md §3.
 name: deploy-prod
 
@@ -67,7 +68,7 @@ jobs:
       - name: Apply migrations (never the seed)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        # Hosted projects ask for consent; Phú's approval of this run is that consent.
+        # Hosted projects ask for consent; Phú's go-ahead for this release is that consent.
         run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --yes
       - run: vercel deploy --prebuilt --prod
       - name: Smoke test
