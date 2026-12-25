@@ -4,4 +4,5 @@ export {
   type EnvelopeAlert,
   envelopeAlert,
   type EnvelopeMonthUse,
+  type EnvelopeState,
 } from "./envelope-alert";

@@ -15,6 +15,9 @@ export type EnvelopeAlert =
   /** `by` is how far below zero the envelope is. */
   | { kind: "over"; by: Vnd };
 
+/** What to say about one envelope after an expense. */
+export type EnvelopeState = { envelopeId: string; alert: EnvelopeAlert };
+
 /**
  * Whether an envelope is nearly or fully used up; null when there is nothing to say.
  *

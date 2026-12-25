@@ -1,6 +1,6 @@
 import {
-  type EnvelopeAlert,
   envelopeAlert,
+  type EnvelopeState,
   type MonthKey,
   toVnd,
   type Vnd,
@@ -19,33 +19,37 @@ export async function getAlertPct(supabase: SessionClient): Promise<number> {
   return rows[0]?.overspend_alert_pct ?? DEFAULT_ALERT_PCT;
 }
 
-/** State of an envelope in a month after an expense; null when all is well or nothing is planned. */
-export async function getEnvelopeAlert(
+/** The given envelopes that are nearly used up or below zero; none in a month without a budget. */
+export async function getEnvelopeAlerts(
   supabase: SessionClient,
-  envelopeId: string,
+  envelopeIds: readonly string[],
   month: MonthKey,
-): Promise<EnvelopeAlert | null> {
+): Promise<EnvelopeState[]> {
   const [budgets, rows, funds, pct] = await Promise.all([
     supabase.from("budget_months").select("id").eq("month", month),
     supabase
       .from("v_envelope_month")
-      .select("assigned, spent, moved")
+      .select("envelope_id, assigned, spent, moved")
       .eq("month", month)
-      .eq("envelope_id", envelopeId),
-    // A regular envelope has no row here.
-    supabase.rpc("fn_fund_balances", { p_month: month }).eq("envelope_id", envelopeId),
+      .in("envelope_id", envelopeIds),
+    // Regular envelopes have no row here.
+    supabase.rpc("fn_fund_balances", { p_month: month }).in("envelope_id", envelopeIds),
     getAlertPct(supabase),
   ]);
-  const row = unwrap(rows)[0];
-  if (unwrap(budgets).length === 0 || !row) return null;
+  if (unwrap(budgets).length === 0) return [];
+  const rowById = new Map(unwrap(rows).map((row) => [row.envelope_id, row]));
+  const openingById = new Map(unwrap(funds).map((fund) => [fund.envelope_id, fund.opening]));
   const amount = (value: number | null | undefined): Vnd => toVnd(value ?? ZERO_VND);
-  return envelopeAlert(
-    {
-      opening: amount(unwrap(funds)[0]?.opening),
+  return envelopeIds.flatMap((envelopeId) => {
+    const row = rowById.get(envelopeId);
+    if (!row) return [];
+    const use = {
+      opening: amount(openingById.get(envelopeId)),
       assigned: amount(row.assigned),
       moved: amount(row.moved),
       spent: amount(row.spent),
-    },
-    pct,
-  );
+    };
+    const alert = envelopeAlert(use, pct);
+    return alert ? [{ envelopeId, alert }] : [];
+  });
 }

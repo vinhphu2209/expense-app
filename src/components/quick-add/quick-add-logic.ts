@@ -5,6 +5,7 @@ import {
   formatVnd,
   localDayOf,
   parseVnd,
+  type SplitPart,
   type TransactionFields,
   type Vnd,
   ZERO_VND,
@@ -179,7 +180,10 @@ export function buildOccurredAt(selectedDate: string | null, now: Date): string 
   return `${selectedDate}T12:00:00+07:00`;
 }
 
-export type QuickAddDraft = Omit<BuildQuickAddFieldsParams, "now">;
+export type QuickAddDraft = Omit<BuildQuickAddFieldsParams, "now"> & {
+  /** Set when the bill is split across envelopes. */
+  parts?: readonly SplitPart[];
+};
 
 /** What was sent last and not yet confirmed as saved. */
 export type SaveAttempt = { clientId: string; draftKey: string; now: Date };
@@ -234,7 +238,7 @@ export function quickAddSuccessMessage(type: QuickAddType, amount: Vnd): string 
   return `Đã lưu chi tiêu ${formatted}`;
 }
 
-/** Second line of the message after saving an expense. */
+/** Line about one envelope in the message after saving an expense. */
 export function alertText(envelopeName: string, alert: EnvelopeAlert): string {
   if (alert.kind === "over") return `${envelopeName} đang âm ${formatVnd(alert.by)}`;
   return alert.left === 0
