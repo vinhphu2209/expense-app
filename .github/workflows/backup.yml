@@ -1,0 +1,47 @@
+# Nightly encrypted backup of the production database.
+# How to restore: docs/operations/restore-backup.md. Design: docs/operations/environments.md §5.
+name: backup
+
+on:
+  schedule:
+    - cron: "17 19 * * *" # 02:17 in Ho Chi Minh City
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    name: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Not `production`: that one can change data. This one only holds a read-only login.
+    environment: backup
+    env:
+      BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Check that backups are set up
+        id: setup
+        run: |
+          if [ -z "$BACKUP_DB_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
+            echo "::warning::The backup environment is not set up. NO backup was made."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.setup.outputs.ready == 'true'
+        run: scripts/backup-database.sh backup/expense-prod.tar.age
+      # Anyone can download artifacts of a public repository: only the encrypted file goes up.
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: expense-prod-${{ github.run_id }}
+          path: backup/expense-prod.tar.age
+          if-no-files-found: error
+          retention-days: 14

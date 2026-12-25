@@ -1,6 +1,6 @@
 # ADR-0017: Claude Code acts as tech lead (approves plans, merges PRs)
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0019](0019-agents-are-peers.md)
 - **Date:** 2026-11-15
 - **Deciders:** Phú
 - **Supersedes:** the "Phú approves plans / Phú merges" rules in [ADR-0013](0013-github-issues-and-prs.md), [ADR-0015](0015-two-agents-with-ownership.md) and [ADR-0016](0016-claude-code-maintains-definition-files.md)
@@ -21,7 +21,7 @@ The review process stays valuable. It's what keeps quality up when no human read
 | Area | Rule |
 | --- | --- |
 | Plans | Claude Code posts its own `## Plan` on the issue and proceeds, unless the plan contains an open business question (then `needs-decision`). It approves Antigravity's plans by commenting `Plan approved`. |
-| Reviews | Every PR still gets an independent review before merge ([pull requests §5.1](../conventions/pull-requests.md#51-who-reviews)). Claude Code's own PRs are reviewed by a fresh-context reviewer subagent, plus `money-logic-reviewer` for money/DB, plus Antigravity `/verify-ui` when the change is visible in the app. |
+| Reviews | Every PR still gets an independent review before merge ([pull requests §5.1](../conventions/pull-requests.md)). Claude Code's own PRs are reviewed by a fresh-context reviewer subagent, plus `money-logic-reviewer` for money/DB, plus Antigravity `/verify-ui` when the change is visible in the app. |
 | Merging | Claude Code merges into `develop`, `release/*` and `hotfix/*` when the merge rules are met ([pull requests §6](../conventions/pull-requests.md#6-merge-rules)). |
 | Releases | Claude Code cuts `release/x.y.z`, writes the changelog, merges into `main`, tags, and back-merges, **after** Phú's UAT acceptance. |
 | Disagreements | Claude Code decides technical disagreements and records lasting ones as ADRs. |

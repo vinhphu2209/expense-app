@@ -1,7 +1,7 @@
 # AI Workflow — Claude Code × Antigravity × Phú
 
 > Goal: two AI agents and one human work on one repo **without stepping on each other**, through the same GitFlow + PR process a real team would use.
-> Decision records: [ADR-0011](adr/0011-gitflow-branching.md), [ADR-0013](adr/0013-github-issues-and-prs.md), [ADR-0015](adr/0015-two-agents-with-ownership.md).
+> Decision records: [ADR-0011](adr/0011-gitflow-branching.md), [ADR-0013](adr/0013-github-issues-and-prs.md), [ADR-0019](adr/0019-agents-are-peers.md).
 
 ---
 
@@ -9,22 +9,21 @@
 
 1. **One source of truth for rules:** `AGENTS.md` (shared) → links to [conventions](README.md#conventions). Claude Code reads `CLAUDE.md` (imports `AGENTS.md`); Antigravity reads `AGENTS.md` + `.agents/rules/*.md`.
 2. **One source of truth for work:** `docs/plan.md` defines *what*; GitHub Issues + the Project board define *who / status*.
-3. **Agents communicate through GitHub, not memory:** plans are issue comments, handoffs are PR descriptions, reviews are PR review comments.
+3. **Agents communicate through GitHub, not memory:** plans are issue comments, handovers are issue comments, results are PR descriptions.
 4. **One branch per agent at a time**, one git worktree per agent.
-5. **Contract-first:** Claude Code merges types/Zod/server actions (`src/lib/domain/`) before Antigravity builds UI on them.
-6. **Claude Code is the tech lead** ([ADR-0017](adr/0017-claude-code-as-tech-lead.md)): it approves plans, decides technical questions, merges PRs and runs releases. **Phú** answers `needs-decision` questions, provides accounts/secrets, accepts releases on his iPhone and approves production deployments. Only Claude Code edits the definition files (rules, plan, ADRs, conventions, `.github/`), through a PR ([ADR-0016](adr/0016-claude-code-maintains-definition-files.md)).
+5. **Contract-first:** types, Zod schemas and server actions (`src/lib/domain/`) are merged before the UI that uses them, unless one agent builds both in one PR.
+6. **The agents are peers** ([ADR-0019](adr/0019-agents-are-peers.md)): same role, any issue, no lead and no assigned reviewer. **Phú** answers business questions, provides accounts/secrets, accepts releases on his iPhone and says when to release ([ADR-0022](adr/0022-release-on-go-ahead-in-chat.md)).
 7. **All written artifacts are in English.** Agents talk to Phú in Vietnamese in chat.
 
-## 2. Roles
+## 2. Sharing the work
 
-| | **Claude Code** (VS Code) | **Antigravity** | **Phú** |
-| --- | --- | --- | --- |
-| Main role | **Tech lead** (ADR-0017): architect, DB, domain/money logic, server, security, code reviewer | Frontend/UI, PWA, browser verification | Product owner |
-| Does | Schema, migrations, RLS, views, server actions, Zod, unit/integration/pgTAP tests, month-close engine, `/api/ingest`, CI workflows, iOS Shortcut docs. Prioritises issues, approves Antigravity's plans, merges PRs (`/merge`), cuts releases | Screens, components, PWA (manifest, service worker, offline queue, safe areas), e2e tests, screenshots | Only the items in the [ADR-0017](adr/0017-claude-code-as-tech-lead.md) table: business rules (`needs-decision`), information only he has, accounts/secrets, destructive changes to real data, starting Antigravity sessions |
-| Reviews | Antigravity's PRs (`/review-ag`). Its own PRs are reviewed by a fresh-context reviewer subagent (+ `money-logic-reviewer` for money/DB) | Claude Code's PRs by **running the app** (`/verify-ui`) when the change is visible in the app | Releases: UAT acceptance on his iPhone, then production deployment approval |
-| Does not | Large UI redesigns without agreement | Edit DB, domain, server or auth code | — |
+1. **Take** the next unclaimed ready issue. The `agent:` label is a suggestion until someone claims it.
+2. **Claim** it: comment `Claimed by: <agent>`, set the label, move the card.
+3. **Busy or stuck?** Push the branch and comment `Handover: <done / left / how to run>`. The other agent claims it and continues on the same branch.
+4. **Need a hand?** Comment `Request for help: …` with the exact question.
+5. **Done?** The author checks its own work ([pull requests §5](conventions/pull-requests.md#5-checking-the-work)) and merges.
 
-Path ownership: [files & folders §1.1](conventions/files-and-folders.md#11-ownership).
+Phú can assign an issue to either agent at any time.
 
 ## 3. One-time setup
 
@@ -58,13 +57,13 @@ iOS PWA features (Add to Home Screen, standalone, Web Push) need HTTPS:
 
 ### 3.3 Claude Code
 
-- Commands: `/next-task <issue>`, `/handoff`, `/review-ag <pr>`, `/merge <pr>`.
-- Subagent `money-logic-reviewer`: runs before `/handoff` on money/DB changes.
-- Plan mode for schema, month close, auth and CI work. `/clear` after each task.
+- Commands: `/next-task <issue>`, `/handoff`, `/merge <pr>`.
+- Subagent `money-logic-reviewer`: self-check before `/handoff` on money/DB changes.
+- `/clear` after each task.
 
 ### 3.4 Antigravity
 
-- Workflows: `/next-ui-task <issue>`, `/handoff`, `/verify-ui <pr>`.
+- Workflows: `/next-task <issue>`, `/handoff`, `/verify-ui <pr>`.
 - If your Antigravity version does not pick up `.agents/`, rename the folder to `.agent/` (legacy name).
 - Allow it to open the browser at `http://localhost:3001` (viewport 390×844).
 
@@ -74,55 +73,37 @@ iOS PWA features (Add to Home Screen, standalone, Web Push) need HTTPS:
 sequenceDiagram
   autonumber
   actor P as Phú
-  participant O as Owner agent
+  participant A as Any free agent
   participant GH as GitHub
-  participant R as Reviewer agent
-  O->>GH: /next-task → "## Plan" comment on issue
-  Note over O,GH: Claude Code proceeds with its own plan / approves Antigravity's
-  O-->>P: needs-decision? ask only business questions
-  O->>O: feature/<n>-<slug> from develop, code + tests
-  O->>GH: /handoff → PR (template filled) → Ready
-  GH->>GH: CI (check, pr-title, e2e)
-  R->>GH: /review-ag or /verify-ui → review comment (verdict)
-  O->>GH: Fix commits, reply to findings
-  O->>GH: Claude Code merges (squash) into develop when merge rules are met
+  A->>GH: /next-task → claim issue + "## Plan" comment
+  A-->>P: needs-decision? only if it can't be an option in the app
+  A->>A: feature/<n>-<slug> from develop, tests + code
+  A->>GH: /handoff → self-check, PR (template filled)
+  GH->>GH: CI (check, db, pr-title)
+  A->>GH: /merge (squash) into develop when the merge rules are met
   GH->>GH: Issue closed, deploy to UAT
-  O->>O: Other worktree: git rebase origin/develop
 ```
-
-### Features that need both agents (e.g. P1-04, P2-05, P3-07)
-
-1. A parent issue with two sub-issues: logic (CC) and UI (AG, `Blocked by` the logic one).
-2. Claude Code's PR merges into `develop` first.
-3. Antigravity rebases on `origin/develop` and builds the UI on that contract.
 
 ### Safe parallel work
 
 Parallel is fine when two issues **touch no common files**. Good pairs:
 
-- CC: P1-02 (server actions) ‖ AG: P0-07 (PWA manifest)
-- CC: P2-02 (month-close engine) ‖ AG: P2-04 (Funds UI on existing views)
-- CC: P3-03 (ingest API) ‖ AG: P3-01 (offline queue)
+- P1-02 (server actions) ‖ P0-06b (login screen and app shell)
+- P2-02 (month-close engine) ‖ P2-04 (Funds UI on existing views)
+- P3-03 (ingest API) ‖ P3-01 (offline queue)
 
 ### Releases
 
-Claude Code cuts releases ([branching §4.2](conventions/branching.md#42-release)); Phú accepts them on his iPhone and approves the production deployment. Agents may be asked to fix bugs on `release/*` via `bugfix/` PRs targeting the release branch.
+Either agent cuts a release ([branching §4.2](conventions/branching.md#42-release)); Phú accepts it on his iPhone and tells the agent in chat to release it. Agents may be asked to fix bugs on `release/*` via `bugfix/` PRs targeting the release branch.
 
 ## 5. Prompt templates
 
 | Goal | Prompt |
 | --- | --- |
-| Plan a Claude Code task | `/next-task 23` |
-| Plan an Antigravity task | `/next-ui-task 31` |
-| Approve an Antigravity plan | Tell Claude Code: `review the plan on issue #31`; it comments `Plan approved` or asks for changes |
-| Merge a PR | Claude Code does it (`/merge 42`) once the merge rules are met |
-| Hand off | `/handoff` |
-| Claude Code reviews Antigravity | `/review-ag 42` |
-| Antigravity verifies Claude Code | `/verify-ui 40 — test create/edit/delete transaction through the existing UI` |
-
-### When the agents disagree
-
-Both write their reasoning in the PR under `### Disagreement`. Claude Code decides technical disagreements; business questions go to Phú. Lasting rules become an ADR. An agent never "wins" by overwriting the other's code.
+| Start a task (either agent) | `/next-task 23`, or `/next-task` for the next free one |
+| Continue the other agent's work | `/next-task 23 — continue from the Handover comment` |
+| Finish and merge | `/handoff` |
+| Check a screen in the browser (Antigravity) | `/verify-ui 40` |
 
 ## 6. Quality tips
 

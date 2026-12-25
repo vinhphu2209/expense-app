@@ -18,8 +18,11 @@ const client = {
 
 /** Server-only variables. Never reachable from client bundles or logs. */
 const server = {
-  /** Supabase secret key (`sb_secret_…`). Bypasses RLS: use only in src/server/services/. */
-  SUPABASE_SECRET_KEY: z.string().min(1),
+  /**
+   * Supabase secret key (`sb_secret_…`). Bypasses RLS: use only in src/server/services/.
+   * Optional while nothing uses it, so that it is not stored on Vercel without a reason.
+   */
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
 };
 
 export type RuntimeEnv = {

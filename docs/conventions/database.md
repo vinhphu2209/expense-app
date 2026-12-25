@@ -1,6 +1,6 @@
 # Database Conventions (Supabase / Postgres)
 
-> Owner: Claude Code. Related: [files & folders §3.8](files-and-folders.md#38-database-migration) · [ADR-0007](../adr/0007-supabase-backend.md) · [environments](../operations/environments.md)
+> Related: [files & folders §3.8](files-and-folders.md#38-database-migration) · [ADR-0007](../adr/0007-supabase-backend.md) · [environments](../operations/environments.md)
 
 ---
 
@@ -27,7 +27,7 @@
 
 ## 2. Table rules
 
-1. **Every user-owned table has `user_id uuid not null default auth.uid() references auth.users on delete cascade`**, including child tables (`budget_lines`, `transaction_splits`, `envelope_aliases`). This keeps RLS policies simple and uniform.
+1. **Every user-owned table has `user_id uuid not null default auth.uid() references auth.users on delete cascade`**, including child tables (`budget_lines`, `envelope_aliases`). This keeps RLS policies simple and uniform.
 2. **RLS is enabled in the same migration that creates the table.** A table without RLS fails review.
 3. Cross-table references must stay within one user. Use composite foreign keys `(user_id, account_id) → accounts(user_id, id)` (requires `unique (user_id, id)` on the parent) or a check trigger.
 4. Money is `bigint`. Never `numeric`, `real`, `double precision` or `money`. Percentages may be `numeric(5,2)`.
@@ -95,8 +95,8 @@ commit;
 
 ## 6. Seed data
 
-- `supabase/seed.sql` is idempotent (`on conflict do nothing`) and contains **only** fictional data: the November envelope template with round numbers, no real balances.
-- UAT uses the same seed. Production is never seeded except reference data created through the app.
+- `supabase/seed.sql` is idempotent (`on conflict do nothing`) and contains **only** fictional data: one local test user. Envelopes, accounts and a sample budget are created by `fn_initialize_user` at the first sign-in.
+- Hosted projects (UAT, production) are never seeded: the seed password is public.
 
 ## 7. Tests (pgTAP)
 

@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  distributeVnd,
+  formatVnd,
+  parseVnd,
+  pctOfVnd,
+  PctSchema,
+  percentOfTotal,
+  sumPct,
+  sumVnd,
+  toVnd,
+  VndAmountSchema,
+} from ".";
+
+describe("parseVnd", () => {
+  it.each([
+    ["45000", 45_000],
+    ["45k", 45_000],
+    ["45 K", 45_000],
+    ["45k5", 45_500],
+    ["1.5k", 1_500],
+    ["45 nghìn", 45_000],
+    ["45 ngàn", 45_000],
+    ["1tr", 1_000_000],
+    ["1tr2", 1_200_000],
+    ["1tr25", 1_250_000],
+    ["1tr250", 1_250_000],
+    ["1tr05", 1_050_000],
+    ["1,5tr", 1_500_000],
+    ["2 triệu", 2_000_000],
+    ["1 tỷ", 1_000_000_000],
+    ["1.250.000", 1_250_000],
+    ["1,250,000", 1_250_000],
+    ["45.000đ", 45_000],
+    ["45.000 VND", 45_000],
+  ])("reads %s", (text, expected) => {
+    expect(parseVnd(text)).toBe(expected);
+  });
+
+  it.each(["", "abc", "0", "0k", "-45k", "1.25", "1.250,000", "1.250k", "1,5tr2", "9".repeat(20)])(
+    "rejects %s",
+    (text) => {
+      expect(parseVnd(text)).toBeNull();
+    },
+  );
+});
+
+describe("formatVnd", () => {
+  it.each([
+    [0, "0đ"],
+    [-0, "0đ"],
+    [999, "999đ"],
+    [1_000, "1.000đ"],
+    [1_250_000_000, "1.250.000.000đ"],
+    [-45_000, "-45.000đ"],
+  ])("formats %d", (amount, expected) => {
+    expect(formatVnd(toVnd(amount))).toBe(expected);
+  });
+});
+
+describe("Vnd", () => {
+  it("rejects fractions and unsafe integers", () => {
+    expect(() => toVnd(0.5)).toThrow(RangeError);
+    expect(() => toVnd(2 ** 53)).toThrow(RangeError);
+    expect(VndAmountSchema.safeParse(0).success).toBe(false);
+    expect(VndAmountSchema.safeParse(1.5).success).toBe(false);
+  });
+
+  it("gives no percentage of an empty total", () => {
+    expect(percentOfTotal(toVnd(50), toVnd(0))).toBeNull();
+    expect(percentOfTotal(toVnd(50), toVnd(200))).toBe(25);
+  });
+});
+
+describe("percentages", () => {
+  it("rounds half up to thousands", () => {
+    expect(pctOfVnd(toVnd(10_000_000), 15)).toBe(1_500_000);
+    expect(pctOfVnd(toVnd(10_490), 10)).toBe(1_000);
+    expect(pctOfVnd(toVnd(14_990), 10)).toBe(1_000);
+    expect(pctOfVnd(toVnd(15_000), 10)).toBe(2_000);
+  });
+
+  it("stays exact for huge amounts and two-decimal percentages", () => {
+    expect(pctOfVnd(toVnd(9_000_000_000_000_000), 33.33)).toBe(2_999_700_000_000_000);
+    expect(sumPct([0.1, 0.2])).toBe(0.3);
+    expect(sumPct([33.33, 66.67])).toBe(100);
+  });
+
+  it("accepts at most two decimals between 0 and 100", () => {
+    expect([0, 0.29, 33.33, 100].every((pct) => PctSchema.safeParse(pct).success)).toBe(true);
+    expect([-1, 100.01, 1.234].some((pct) => PctSchema.safeParse(pct).success)).toBe(false);
+  });
+});
+
+describe("distributeVnd", () => {
+  const amounts = (d: ReturnType<typeof distributeVnd>) => d.shares.map((share) => share.amount);
+  const target = (id: string, pct: number, cap: number | null = null) => ({
+    id,
+    pct,
+    cap: cap === null ? null : toVnd(cap),
+  });
+
+  it("always adds up to the amount", () => {
+    const targets = [target("a", 33.33), target("b", 33.33), target("c", 33.34)];
+    for (const amount of [0, 1, 2, 100, 999_999, 123_456_789]) {
+      const { shares, remainder } = distributeVnd(toVnd(amount), targets);
+      expect(sumVnd(shares.map((s) => s.amount)) + remainder).toBe(amount);
+      expect(remainder).toBe(0);
+    }
+  });
+
+  it("gives the odd đồng to the largest remainder, then to the first target", () => {
+    expect(
+      amounts(distributeVnd(toVnd(100), [target("a", 1), target("b", 1), target("c", 1)])),
+    ).toEqual([34, 33, 33]);
+  });
+
+  it("passes on what a capped target cannot take, repeatedly", () => {
+    const result = distributeVnd(toVnd(100), [
+      target("a", 50, 10),
+      target("b", 25, 30),
+      target("c", 25),
+    ]);
+    expect(amounts(result)).toEqual([10, 30, 60]);
+    expect(result.remainder).toBe(0);
+  });
+
+  it("returns the rest when every target is full or has no share", () => {
+    const result = distributeVnd(toVnd(100), [
+      target("a", 50, 10),
+      target("b", 0),
+      target("c", 50, 0),
+    ]);
+    expect(amounts(result)).toEqual([10, 0, 0]);
+    expect(result.remainder).toBe(90);
+  });
+});

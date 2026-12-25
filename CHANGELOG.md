@@ -6,8 +6,57 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Added
 
+- When a month is closed, its overspending can be divided over several ways to cover it: borrow from a fund and pay it back monthly, lower next month's budget of an envelope, take it from a fund, or carry it into next month.
+
+### Changed
+
+- Overspending can no longer be left as it is when a month is closed. It is taken from funds or carried into next month, and the month closes only when all of it is covered.
+
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- Expenses can be entered without a connection, also when the app is opened offline. They wait on the phone and are sent once when there is a connection again. Quick-add shows what is waiting, and month close warns about it.
+
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- An alert after saving an expense when its envelope is nearly used up or below zero. The threshold (80% by default) can be changed in the new settings page.
+- Templates for expenses entered often: one tap on the Quick-add screen fills in the amount, envelope, account and note.
+- Split one bill across several envelopes from the Quick-add screen.
+- An API for iPhone Shortcuts to log expenses without opening the app, with tokens that are created and revoked in the settings. Expenses without a known envelope wait in the transaction list.
+
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- Next month's budget can be made before the month starts.
+- Cover envelopes and funds below zero one by one, from the envelopes or funds you choose, and undo it while the month is open.
+- Pay a large shortfall back in monthly installments, taken from the budget of an envelope you choose.
+
+### Fixed
+
+- An account balance can always be corrected, also when some spending was never recorded.
+
+## [0.1.0] - 2026-12-24
+
+### Added
+
+- Releases to production after approval, and nightly encrypted backups with a tested way to restore them.
+- Bills and debts: a list of what is due every month, with overdue months; marking one as paid records the expense, or the transfer that pays off a debt, and can be undone.
+- Quick-add screen: save an expense, income or transfer with a keypad and suggested envelopes; links such as `/?amount=45k&note=lunch` fill it in.
+- Transaction list by month with filters, editing and deleting.
+- Monthly budget: income, percentages or amounts per envelope, and what is left.
+- Funds with balances, targets, shares and history; accounts with balances and debts.
+- Month close with a preview and a choice for every close: overspending can come from one fund, from all funds, from next month, or be left as it is. The latest closed month can be reopened.
+- Sign-in with email and password, and the app frame with bottom navigation.
+- Database support for fund balances, monthly summaries, saving a budget, closing and reopening a month, and a ready-made setup for a new user.
+- Domain rules for money, months, budgets, envelope suggestions and month close with a choice of how overspending is handled.
 - Database schema for accounts, envelopes, budgets and transactions, with per-user data isolation and an audit trail of every transaction change.
 - Installable iPhone PWA support with Home Screen icon, full-screen standalone launch, and safe-area layout.
 - Engineering foundation: GitFlow conventions, ADRs 0001–0015, PR/issue templates, environment design.
