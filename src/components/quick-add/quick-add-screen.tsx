@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { WaitingEntries } from "@/components/offline/waiting-entries";
 import { errorMessage } from "@/components/shared/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,15 @@ import {
   type SplitPart,
   type Vnd,
 } from "@/lib/domain";
+import {
+  addEntry,
+  isUnanswered,
+  payloadAmount,
+  payloadId,
+  type QueuePayload,
+  releaseEntry,
+  removeEntry,
+} from "@/lib/offline/queue";
 import { cn } from "@/lib/utils";
 
 import { AccountPickerDrawer } from "./account-picker-drawer";
@@ -71,6 +81,7 @@ export type QuickAddPrefill = {
 };
 
 export type QuickAddScreenProps = {
+  userId: string;
   accounts: Account[];
   envelopes: Envelope[];
   suggestedEnvelopeIds: string[];
@@ -78,8 +89,12 @@ export type QuickAddScreenProps = {
   prefill?: QuickAddPrefill | undefined;
   onSave: (
     input: CreateTransactionInput,
+    userId: string,
   ) => Promise<ActionResult<{ id: string; alerts: EnvelopeState[] }>>;
-  onSaveSplit: (input: SplitBillInput) => Promise<ActionResult<{ alerts: EnvelopeState[] }>>;
+  onSaveSplit: (
+    input: SplitBillInput,
+    userId: string,
+  ) => Promise<ActionResult<{ alerts: EnvelopeState[] }>>;
 };
 
 const TYPE_OPTIONS: readonly { value: QuickAddType; label: string }[] = [
@@ -102,7 +117,11 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
+/** Longer than a slow save, short enough to put the phone away again. */
+const ANSWER_TIMEOUT_MS = 10_000;
+
 export function QuickAddScreen({
+  userId,
   accounts,
   envelopes,
   suggestedEnvelopeIds,
@@ -250,7 +269,7 @@ export function QuickAddScreen({
       toast.error(errorMessage("invalid_input"));
       return;
     }
-    await send(attempt, parsed.data.fields.amount, () => onSave(input));
+    await send(attempt, { kind: "single", input: parsed.data });
   }
 
   async function handleSaveSplit(parts: SplitPart[]): Promise<void> {
@@ -263,11 +282,12 @@ export function QuickAddScreen({
       note,
       parts,
     };
-    if (!SplitBillSchema.safeParse(input).success) {
+    const parsed = SplitBillSchema.safeParse(input);
+    if (!parsed.success) {
       toast.error(errorMessage("invalid_input"));
       return;
     }
-    await send(attempt, parsedAmount, () => onSaveSplit(input));
+    await send(attempt, { kind: "split", input: parsed.data });
   }
 
   /** Null while another entry is being saved. */
@@ -277,38 +297,86 @@ export function QuickAddScreen({
     return nextAttempt(attemptRef.current, nextDraft, new Date(), crypto.randomUUID());
   }
 
-  async function send(
-    attempt: SaveAttempt,
-    amount: Vnd,
-    save: () => Promise<ActionResult<{ alerts: EnvelopeState[] }>>,
-  ): Promise<void> {
+  /** Written to the phone first: nothing is lost when the app closes or the answer never comes. */
+  async function send(attempt: SaveAttempt, payload: QueuePayload): Promise<void> {
+    const id = payloadId(payload);
     attemptRef.current = attempt;
     savingRef.current = true;
     setIsSaving(true);
+    let isStored = false;
     try {
-      const result = await save();
+      addEntry(userId, payload, attempt.now);
+      isStored = true;
+    } catch {
+      // The storage is full or not available: the entry stays on screen until it is saved.
+    }
+    try {
+      const result = await answerTo(payload);
       if (result.ok) {
-        attemptRef.current = null;
-        showSaved(amount, result.data.alerts);
-        setSplitDrawerOpen(false);
-        setDigits("");
-        setNote("");
-        // The account of a template is for that entry only.
-        if (templateFill) setAccountId(templateFill.accountBefore);
-        setTemplateFill(null);
-        // The next entry is for today again, unless the user picks another day.
-        setSelectedDate(null);
+        removeEntry(userId, id);
+        showSaved(payloadAmount(payload), result.data.alerts);
+        startNextEntry();
+      } else if (result.error.code === "unauthenticated" && isStored) {
+        keepForLater(id, "Bạn đăng nhập lại để gửi nhé.");
+      } else if (isUnanswered(result.error.code) && isStored) {
+        keepForLater(id, "App sẽ tự gửi lại.");
       } else {
+        removeEntry(userId, id);
         // The next save is a new entry: the message says that the earlier one exists.
         if (result.error.code === "already_saved") attemptRef.current = null;
         toast.error(errorMessage(result.error.code));
       }
     } catch {
-      toast.error(errorMessage("unexpected"));
+      if (isStored) keepForLater(id, "App sẽ tự gửi khi có mạng.");
+      else toast.error(errorMessage("unexpected"));
     } finally {
       savingRef.current = false;
       setIsSaving(false);
     }
+  }
+
+  /** Rejects when there is no connection, or no answer in time. */
+  async function answerTo(
+    payload: QueuePayload,
+  ): Promise<ActionResult<{ alerts: EnvelopeState[] }>> {
+    if (!navigator.onLine) throw new Error("offline");
+    const answer =
+      payload.kind === "single"
+        ? onSave(payload.input, userId)
+        : onSaveSplit(payload.input, userId);
+    return Promise.race([
+      answer,
+      new Promise<never>((_, reject) => {
+        window.setTimeout(() => {
+          reject(new Error("timeout"));
+          // An answer that comes later still settles the entry.
+          answer.then(
+            (late) => {
+              if (late.ok) removeEntry(userId, payloadId(payload));
+            },
+            () => undefined,
+          );
+        }, ANSWER_TIMEOUT_MS);
+      }),
+    ]);
+  }
+
+  function keepForLater(id: string, description: string): void {
+    releaseEntry(id);
+    toast.info("Đã giữ trên máy, chưa gửi", { description });
+    startNextEntry();
+  }
+
+  function startNextEntry(): void {
+    attemptRef.current = null;
+    setSplitDrawerOpen(false);
+    setDigits("");
+    setNote("");
+    // The account of a template is for that entry only.
+    if (templateFill) setAccountId(templateFill.accountBefore);
+    setTemplateFill(null);
+    // The next entry is for today again, unless the user picks another day.
+    setSelectedDate(null);
   }
 
   function showSaved(amount: Vnd, alerts: readonly EnvelopeState[]): void {
@@ -339,7 +407,8 @@ export function QuickAddScreen({
   const dateLabel = selectedDate === null ? "Hôm nay" : formatShortDay(selectedDate);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3">
+    // The attribute tells public/sw.js that this is the page to keep.
+    <div data-quick-add className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3">
       <div
         role="radiogroup"
         aria-label="Loại giao dịch"
@@ -368,7 +437,13 @@ export function QuickAddScreen({
         })}
       </div>
 
-      <div className="flex flex-col items-center justify-center rounded-2xl bg-muted/40 px-4 py-4">
+      <div className="relative flex flex-col items-center justify-center rounded-2xl bg-muted/40 px-4 py-4">
+        <WaitingEntries
+          userId={userId}
+          envelopes={envelopes}
+          onSave={onSave}
+          onSaveSplit={onSaveSplit}
+        />
         <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           {txnType === "expense" && <ArrowUpRight className="size-3.5" aria-hidden />}
           {txnType === "income" && (
