@@ -40,7 +40,9 @@ export async function getTransactions(
     unwrap(
       await supabase
         .from("transactions")
-        .select("id, type, amount, account_id, to_account_id, envelope_id, note, occurred_at")
+        .select(
+          "id, type, amount, account_id, to_account_id, envelope_id, note, occurred_at, split_id",
+        )
         .is("deleted_at", null)
         .gte("occurred_at", from)
         .lt("occurred_at", to)
@@ -73,6 +75,7 @@ export async function getTransactions(
         row.type === "expense" &&
         latestClosed !== null &&
         monthKeyOf(new Date(row.occurred_at)) <= latestClosed,
+      isSplit: row.split_id !== null,
     }),
   );
 }

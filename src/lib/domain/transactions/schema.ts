@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { VndAmountSchema } from "../money";
 
-const base = {
+/** Fields that every kind of transaction has. */
+export const transactionBase = {
   amount: VndAmountSchema,
   accountId: z.uuid(),
   occurredAt: z.iso.datetime({ offset: true }),
@@ -17,9 +18,9 @@ const base = {
 /** What the user can enter or edit. Transfers never have an envelope (ADR-0003). */
 export const TransactionFieldsSchema = z
   .discriminatedUnion("type", [
-    z.object({ type: z.literal("expense"), ...base, envelopeId: z.uuid() }),
-    z.object({ type: z.literal("income"), ...base }),
-    z.object({ type: z.literal("transfer"), ...base, toAccountId: z.uuid() }),
+    z.object({ type: z.literal("expense"), ...transactionBase, envelopeId: z.uuid() }),
+    z.object({ type: z.literal("income"), ...transactionBase }),
+    z.object({ type: z.literal("transfer"), ...transactionBase, toAccountId: z.uuid() }),
   ])
   .refine((value) => value.type !== "transfer" || value.toAccountId !== value.accountId, {
     message: "A transfer needs two different accounts",

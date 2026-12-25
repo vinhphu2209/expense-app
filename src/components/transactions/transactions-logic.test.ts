@@ -40,6 +40,7 @@ function makeTx(overrides: Partial<TransactionView> & { id: string }): Transacti
     note: null,
     occurredAt: "2026-12-24T12:00:00+07:00",
     isLocked: false,
+    isSplit: false,
     ...overrides,
   };
 }

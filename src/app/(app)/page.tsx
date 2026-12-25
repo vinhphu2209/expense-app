@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { QuickAddScreen } from "@/components/quick-add/quick-add-screen";
 import { parseVnd } from "@/lib/domain";
-import { createTransaction } from "@/server/actions/transactions";
+import { createSplit, createTransaction } from "@/server/actions/transactions";
 import { getAccounts, getEnvelopes } from "@/server/queries/reference";
 import { getSuggestedEnvelopeIds } from "@/server/queries/transactions";
 import { requireSession } from "@/server/session";
@@ -33,6 +33,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">): Promis
         note: TextParam.parse(params.note),
       }}
       onSave={createTransaction}
+      onSaveSplit={createSplit}
     />
   );
 }
