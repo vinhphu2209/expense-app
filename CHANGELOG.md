@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - Next month's budget can be made before the month starts.
