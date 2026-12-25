@@ -66,7 +66,7 @@ GitHub Actions owns deployment order (database first, then app). Vercel's automa
 
 | Workflow | Trigger | Steps |
 | --- | --- | --- |
-| `ci.yml` | every PR, push to `develop`/`main` | Job `check`: install → `pnpm check` (typecheck, lint, format, markdownlint, unit) → build (placeholder Supabase env). Job `db`: start Supabase (DB, auth, API) → `db:reset` → pgTAP (`db:test`) → integration tests (`test:int`) → `db:types:check` (generated types match the schema). Added later: e2e on WebKit iPhone (P1-10) |
+| `ci.yml` | every PR, push to `develop`/`main` | Job `check`: install → `pnpm check` (typecheck, lint, format, markdownlint, unit) → build (placeholder Supabase env). Job `db`: start Supabase (DB, auth, API) → `db:reset` → pgTAP (`db:test`) → integration tests (`test:int`) → `db:types:check` (generated types match the schema). Job `e2e`: start Supabase → production build → Playwright on WebKit with the iPhone profile (`test:e2e`); not a required check yet |
 | `pr-title.yml` | PR opened, edited, synchronized | commitlint on the PR title (re-runs on title edits) |
 | `deploy-uat.yml` | push to `develop`, `release/**`, `hotfix/**`, or by hand | environment `uat` → `supabase db push` to `expense-uat` (Vercel deploys the preview itself). Until `SUPABASE_DB_URL` is set it only prints a warning |
 | `deploy-prod.yml` | push tag `v*` | environment `production` (`v*` tags only; **push the tag only after Phú's go-ahead in chat**, [ADR-0022](../adr/0022-release-on-go-ahead-in-chat.md)) → check the tag and that Vercel and the migrations use the same project → build → encrypted backup → `supabase db push` to `expense-prod` → `vercel deploy --prebuilt --prod` → smoke test |

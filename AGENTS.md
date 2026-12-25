@@ -31,7 +31,8 @@ Next.js (App Router) + TypeScript strict, Tailwind + shadcn/ui, Supabase (Postgr
 
 - `pnpm dev` (Claude Code worktree: port 3000; Antigravity worktree: `pnpm dev -p 3001`)
 - `pnpm check` = typecheck + lint + unit tests. Must pass before a PR is marked ready.
-- `pnpm test:e2e` = Playwright (WebKit, iPhone profile)
+- `pnpm test:int` = server actions against the local Supabase
+- `pnpm test:e2e` = Playwright (WebKit, iPhone profile) on the local Supabase; first time: `pnpm exec playwright install webkit`
 - `supabase db reset` = re-apply migrations + seed (local)
 - `pnpm db:types` = regenerate `src/lib/db.types.ts`
 
