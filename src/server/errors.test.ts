@@ -22,6 +22,13 @@ describe("toErrorCode", () => {
     expect(toErrorCode({ code: "23505", message })).toBe("bill_already_paid");
   });
 
+  it("copes with an answer that has no body and so no code", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const empty = { message: "" } as Parameters<typeof toErrorCode>[0];
+    expect(toErrorCode(empty)).toBe("unexpected");
+    log.mockRestore();
+  });
+
   it("logs only the code of an unknown error", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(toErrorCode({ code: "XX000", message: "secret detail" })).toBe("unexpected");
