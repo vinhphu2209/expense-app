@@ -7,9 +7,8 @@ import { MonthKeySchema } from "../time";
 export const SurplusOptionSchema = z.enum(["keep_pouring", "redistribute"]);
 export type SurplusOption = z.infer<typeof SurplusOptionSchema>;
 
-/** What to do when the regular envelopes overspend as a whole (ADR-0018). */
+/** What to do when the regular envelopes overspend as a whole (ADR-0018, ADR-0025). */
 export const OverspendOptionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("leave") }),
   z.object({ kind: z.literal("one_fund"), fundId: z.uuid() }),
   z.object({ kind: z.literal("split_funds") }),
   z.object({ kind: z.literal("next_month") }),

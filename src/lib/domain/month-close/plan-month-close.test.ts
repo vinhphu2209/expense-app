@@ -26,7 +26,7 @@ const close = (input: Partial<MonthCloseInput>) =>
     funds: [fund("a", 500, 60), fund("b", 100, 40)],
     carriedIn: toVnd(0),
     surplus: "keep_pouring",
-    overspend: { kind: "leave" },
+    overspend: null,
     ...input,
   });
 const changes = (plan: ReturnType<typeof planMonthClose>) => plan.funds.map((f) => f.change);
@@ -82,7 +82,7 @@ describe("planMonthClose: surplus", () => {
 });
 
 describe("planMonthClose: overspend", () => {
-  it("leave: moves nothing and reports the gap", () => {
+  it("moves nothing and reports the gap while no option is chosen", () => {
     const plan = close({ regular: overspent });
     expect(changes(plan)).toEqual([0, 0]);
     expect(plan).toMatchObject({ net: -200, uncovered: 200, carriedOut: 0 });
@@ -117,7 +117,7 @@ describe("planMonthClose: overspend", () => {
 
   it("never creates or loses money, whatever the option", () => {
     const options = [
-      { kind: "leave" },
+      null,
       { kind: "next_month" },
       { kind: "split_funds" },
       { kind: "one_fund", fundId: "a" },

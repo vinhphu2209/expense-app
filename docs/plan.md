@@ -127,12 +127,12 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 
 | Option | Effect |
 | --- | --- |
-| `leave` | Nothing moves. The wizard shows how much fund balances exceed the money really left |
 | `one_fund` | Taken from one fund the user picks (Emergency is one of them) |
 | `split_funds` | Taken from all funds by their pour percentages |
 | `next_month` | Carried into next month and subtracted from that month's `net` |
 
-- A fund never gives more than its positive balance. Anything not covered is shown as uncovered.
+- A fund never gives more than its positive balance. When the chosen funds do not have enough, the month cannot be closed: the user picks another way ([ADR-0025](adr/0025-cover-overspending-before-closing.md)).
+- Overspending cannot be left as it is. Months closed that way earlier keep their result.
 - Every option shows a preview of all fund balances before the user confirms.
 - The first time, no overspend option is preselected. Later the last choice is preselected and can be changed.
 - The result is recorded as `envelope_movements` rows. **No money transactions are created**, because money does not physically move.

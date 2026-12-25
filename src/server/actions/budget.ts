@@ -86,7 +86,7 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
   const plan = planMonthClose({
     ...toCloseInput(overview, envelopes),
     surplus,
-    overspend: overspend ?? { kind: "leave" },
+    overspend,
   });
   const seen = new Map(expectedFunds.map((fund) => [fund.envelopeId, fund]));
   const isUnchanged =
@@ -98,6 +98,8 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
       return expected?.before === fund.before && expected.change === fund.change;
     });
   if (!isUnchanged) return fail("month_changed");
+  // The chosen funds do not have enough (ADR-0025).
+  if (plan.uncovered > 0) return fail("invalid_input");
 
   const { error } = await session.supabase.rpc("fn_close_month", {
     p_month: month,
