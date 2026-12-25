@@ -9,10 +9,11 @@ import {
   listSources,
   monthKeyOf,
   monthNet,
-  monthsToRefill,
+  nextContributions,
 } from "@/lib/domain";
 import { coverEnvelope, undoCover } from "@/server/actions/cover";
-import { getCovers, getFundAvailable } from "@/server/queries/cover";
+import { startRepayment, stopRepayment } from "@/server/actions/repayments";
+import { getCovers, getFundAvailable, getRepayments } from "@/server/queries/cover";
 import {
   ensureMonth,
   getMonthOverview,
@@ -30,12 +31,13 @@ export default async function CoverPage(): Promise<ReactElement> {
   await ensureMonth(supabase, current);
   // The oldest open month first: its balances are the start of every later month.
   const month = (await getMonthToClose(supabase)) ?? current;
-  const [overview, nextMonth, envelopes, covers, fundAvailable] = await Promise.all([
+  const [overview, nextMonth, envelopes, covers, fundAvailable, repayments] = await Promise.all([
     getMonthOverview(supabase, month),
     getMonthOverview(supabase, addMonths(month, 1)),
     getEnvelopes(supabase),
     getCovers(supabase, month),
     getFundAvailable(supabase, month),
+    getRepayments(supabase, month),
   ]);
   if (overview === null || overview.isClosed) {
     return (
@@ -51,16 +53,17 @@ export default async function CoverPage(): Promise<ReactElement> {
   return (
     <CoverScreen
       month={month}
-      items={listShortItems(overview.lines, envelopes).map((item) => ({
-        ...item,
-        monthsToRefill: monthsToRefill(item, overview, nextMonth),
-      }))}
+      items={listShortItems(overview.lines, envelopes)}
+      contributions={nextContributions(overview, nextMonth)}
       sources={listSources(overview.lines, envelopes, fundAvailable)}
       net={monthNet(regular, carriedIn)}
       covers={covers}
+      repayments={repayments}
       envelopes={envelopes}
       onCover={coverEnvelope}
       onUndo={undoCover}
+      onStartRepayment={startRepayment}
+      onStopRepayment={stopRepayment}
     />
   );
 }

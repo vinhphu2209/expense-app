@@ -2,15 +2,16 @@ import type { Envelope } from "../envelopes";
 import {
   addVnd,
   minVnd,
-  monthsToPay,
   negateVnd,
   pctOfVnd,
   positiveVnd,
   subVnd,
+  sumVnd,
   type Vnd,
   ZERO_VND,
 } from "../money";
 import type { EnvelopeMonth, MonthOverview } from "../month-close";
+import { leftAfterMonth, type Repayment } from "./repayment";
 
 /** An envelope or fund below zero. */
 export type ShortItem = {
@@ -40,20 +41,31 @@ export function listShortItems(
 }
 
 /**
- * Months until the contributions alone bring a fund back to zero; null when it gets none. Next
- * month's contribution is the planned one, or this month's percentage: an override is not copied.
+ * What every envelope gets next month: the planned budget, or this month's percentage, because an
+ * override is not copied to the next month.
  */
-export function monthsToRefill(
-  { envelope, short }: ShortItem,
+export function nextContributions(
   thisMonth: Pick<MonthOverview, "income" | "lines">,
   nextMonth: Pick<MonthOverview, "lines"> | null,
-): number | null {
-  const lineIn = (lines: readonly EnvelopeMonth[]) =>
-    lines.find((line) => line.envelopeId === envelope.id);
-  const contribution = nextMonth
-    ? lineIn(nextMonth.lines)?.assigned
-    : pctOfVnd(thisMonth.income, lineIn(thisMonth.lines)?.pct ?? 0);
-  return monthsToPay(short, contribution ?? ZERO_VND);
+): Map<string, Vnd> {
+  return new Map(
+    nextMonth
+      ? nextMonth.lines.map((line) => [line.envelopeId, line.assigned])
+      : thisMonth.lines.map((line) => [line.envelopeId, pctOfVnd(thisMonth.income, line.pct)]),
+  );
+}
+
+/** What an envelope has to spend next month after the installments of its running plans. */
+export function nextBudget(
+  envelopeId: string,
+  contributions: ReadonlyMap<string, Vnd>,
+  plans: readonly Repayment[],
+): Vnd {
+  const installments = plans
+
+    .filter((plan) => plan.payerId === envelopeId)
+    .map((plan) => minVnd(plan.monthly, leftAfterMonth(plan)));
+  return subVnd(contributions.get(envelopeId) ?? ZERO_VND, sumVnd(installments));
 }
 
 /**

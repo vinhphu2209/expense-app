@@ -127,14 +127,14 @@ isOneToOne: false
                   ]
                 },"envelope_movements": {
                   Row: {
-                    "amount": number,"created_at": string,"from_envelope_id": string | null,"id": string,"month": string,"note": string | null,"reason": Database["public"]['Enums']["movement_reason"],"to_envelope_id": string | null,"user_id": string
+                    "amount": number,"created_at": string,"from_envelope_id": string | null,"id": string,"month": string,"note": string | null,"reason": Database["public"]['Enums']["movement_reason"],"repayment_id": string | null,"to_envelope_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"from_envelope_id"?: string | null,"id"?: string,"month": string,"note"?: string | null,"reason": Database["public"]['Enums']["movement_reason"],"to_envelope_id"?: string | null,"user_id"?: string
+                    "amount": number,"created_at"?: string,"from_envelope_id"?: string | null,"id"?: string,"month": string,"note"?: string | null,"reason": Database["public"]['Enums']["movement_reason"],"repayment_id"?: string | null,"to_envelope_id"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"from_envelope_id"?: string | null,"id"?: string,"month"?: string,"note"?: string | null,"reason"?: Database["public"]['Enums']["movement_reason"],"to_envelope_id"?: string | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"from_envelope_id"?: string | null,"id"?: string,"month"?: string,"note"?: string | null,"reason"?: Database["public"]['Enums']["movement_reason"],"repayment_id"?: string | null,"to_envelope_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -142,6 +142,12 @@ isOneToOne: false
       columns: ["user_id","from_envelope_id"]
 isOneToOne: false
       referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_envelope_movements_repayment"
+      columns: ["user_id","repayment_id"]
+isOneToOne: false
+      referencedRelation: "repayments"
       referencedColumns: ["user_id","id"]
     },{
       foreignKeyName: "fk_envelope_movements_to_envelope"
@@ -213,6 +219,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_account_balance"
       referencedColumns: ["user_id","account_id"]
+    }
+                  ]
+                },"repayments": {
+                  Row: {
+                    "covered_envelope_id": string | null,"created_at": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"payer_envelope_id": string,"stopped_at": string | null,"total": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "covered_envelope_id"?: string | null,"created_at"?: string,"first_month": string,"fund_id": string,"id"?: string,"monthly": number,"payer_envelope_id": string,"stopped_at"?: string | null,"total": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "covered_envelope_id"?: string | null,"created_at"?: string,"first_month"?: string,"fund_id"?: string,"id"?: string,"monthly"?: number,"payer_envelope_id"?: string,"stopped_at"?: string | null,"total"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_repayments_covered_envelope"
+      columns: ["user_id","covered_envelope_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_repayments_fund"
+      columns: ["user_id","fund_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_repayments_payer_envelope"
+      columns: ["user_id","payer_envelope_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
     }
                   ]
                 },"settings": {
@@ -361,11 +399,31 @@ isOneToOne: false
 "fn_month_net":
 { Args: { "p_month": string }; Returns: number
                            },
+"fn_open_debt":
+{ Args: { "p_covered_envelope_id": string,"p_fund_id": string,"p_month": string,"p_owed": number }; Returns: number
+                           },
+"fn_pay_installments":
+{ Args: { "p_month": string }; Returns: undefined
+                           },
 "fn_reopen_month":
 { Args: { "p_month": string }; Returns: undefined
                            },
+"fn_repayments":
+{ Args: { "p_month": string }; Returns: {
+              "covered_envelope_id": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"paid": number,"paid_later": number,"payer_envelope_id": string,"stopped_at": string,"total": number
+            }[]
+                           },
 "fn_save_budget":
 { Args: { "p_income": number,"p_lines": Json,"p_month": string }; Returns: undefined
+                           },
+"fn_start_repayment":
+{ Args: { "p_covered_envelope_id": string,"p_fund_id": string,"p_id": string,"p_month": string,"p_monthly": number,"p_payer_envelope_id": string,"p_total": number }; Returns: undefined
+                           },
+"fn_stop_repayment":
+{ Args: { "p_id": string,"p_month": string }; Returns: undefined
+                           },
+"fn_take_back_installments":
+{ Args: { "p_id": string,"p_month": string }; Returns: undefined
                            },
 "fn_undo_cover":
 { Args: { "p_amount": number,"p_from_envelope_id": string,"p_month": string,"p_to_envelope_id": string }; Returns: undefined

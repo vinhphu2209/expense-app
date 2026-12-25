@@ -4,10 +4,21 @@ export {
   listCovers,
   listShortItems,
   listSources,
-  monthsToRefill,
   mostFrom,
+  nextBudget,
+  nextContributions,
   type ShortItem,
 } from "./cover";
+export {
+  type Debt,
+  isRunning,
+  monthsToRefill,
+  openDebt,
+  type Repayment,
+  RepaymentSchema,
+  type StartRepaymentInput,
+  StartRepaymentSchema,
+} from "./repayment";
 export {
   type CoverEnvelopeInput,
   CoverEnvelopeSchema,
