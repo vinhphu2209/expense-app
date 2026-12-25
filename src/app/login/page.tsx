@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 
 import { LoginForm } from "@/components/auth/login-form";
+import { ForgetHome } from "@/components/pwa/forget-home";
 import { SafeAreaShell } from "@/components/pwa/safe-area-shell";
 import { signIn } from "@/server/actions/auth";
 
@@ -16,6 +17,7 @@ export default function LoginPage(): ReactElement {
           <p className="mt-1 text-sm text-muted-foreground">Đăng nhập để tiếp tục</p>
         </div>
         <LoginForm action={signIn} />
+        <ForgetHome />
       </main>
     </SafeAreaShell>
   );

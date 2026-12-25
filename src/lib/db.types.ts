@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"api_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"last_used_at": string | null,"revoked_at": string | null,"token_hash": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": Database["public"]['Enums']["audit_action"],"after": Json | null,"before": Json | null,"created_at": string,"id": number,"row_id": string,"table_name": string,"user_id": string
@@ -255,14 +269,14 @@ isOneToOne: false
                   ]
                 },"repayments": {
                   Row: {
-                    "covered_envelope_id": string | null,"created_at": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"payer_envelope_id": string,"stopped_at": string | null,"total": number,"updated_at": string,"user_id": string
+                    "closed_month": string | null,"covered_envelope_id": string | null,"created_at": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"payer_envelope_id": string,"stopped_at": string | null,"total": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "covered_envelope_id"?: string | null,"created_at"?: string,"first_month": string,"fund_id": string,"id"?: string,"monthly": number,"payer_envelope_id": string,"stopped_at"?: string | null,"total": number,"updated_at"?: string,"user_id"?: string
+                    "closed_month"?: string | null,"covered_envelope_id"?: string | null,"created_at"?: string,"first_month": string,"fund_id": string,"id"?: string,"monthly": number,"payer_envelope_id": string,"stopped_at"?: string | null,"total": number,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "covered_envelope_id"?: string | null,"created_at"?: string,"first_month"?: string,"fund_id"?: string,"id"?: string,"monthly"?: number,"payer_envelope_id"?: string,"stopped_at"?: string | null,"total"?: number,"updated_at"?: string,"user_id"?: string
+                    "closed_month"?: string | null,"covered_envelope_id"?: string | null,"created_at"?: string,"first_month"?: string,"fund_id"?: string,"id"?: string,"monthly"?: number,"payer_envelope_id"?: string,"stopped_at"?: string | null,"total"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -409,6 +423,9 @@ isOneToOne: false
 "fn_close_month":
 { Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
                            },
+"fn_close_month_with_parts":
+{ Args: { "p_carried_out": number,"p_changes": Json,"p_cuts": Json,"p_expected_net": number,"p_loans": Json,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"] }; Returns: undefined
+                           },
 "fn_cover_envelope":
 { Args: { "p_envelope_id": string,"p_month": string,"p_short": number,"p_sources": Json }; Returns: undefined
                            },
@@ -424,6 +441,14 @@ isOneToOne: false
 { Args: { "p_month": string }; Returns: {
               "assigned": number,"balance": number,"envelope_id": string,"moved": number,"opening": number,"spent": number
             }[]
+                           },
+"fn_ingest_expense":
+{ Args: { "p_account"?: string,"p_amount": number,"p_client_id": string,"p_envelope"?: string,"p_note"?: string,"p_occurred_at"?: string,"p_token": string }; Returns: {
+              "account": string,"amount": number,"envelope": string
+            }[]
+                           },
+"fn_ingest_options":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "fn_initialize_user":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -442,7 +467,7 @@ isOneToOne: false
                            },
 "fn_repayments":
 { Args: { "p_month": string }; Returns: {
-              "covered_envelope_id": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"paid": number,"paid_later": number,"payer_envelope_id": string,"stopped_at": string,"total": number
+              "closed_month": string,"covered_envelope_id": string,"first_month": string,"fund_id": string,"id": string,"monthly": number,"paid": number,"paid_later": number,"payer_envelope_id": string,"stopped_at": string,"total": number
             }[]
                            },
 "fn_save_budget":
@@ -457,12 +482,15 @@ isOneToOne: false
 "fn_take_back_installments":
 { Args: { "p_id": string,"p_month": string }; Returns: undefined
                            },
+"fn_token_user":
+{ Args: { "p_token": string }; Returns: string
+                           },
 "fn_undo_cover":
 { Args: { "p_amount": number,"p_from_envelope_id": string,"p_month": string,"p_to_envelope_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual","overspend_option": "leave"|"one_fund"|"split_funds"|"next_month","surplus_option": "keep_pouring"|"redistribute","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
+            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual"|"budget_cut","overspend_option": "leave"|"one_fund"|"split_funds"|"next_month"|"combined","surplus_option": "keep_pouring"|"redistribute","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -582,7 +610,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual"],"overspend_option": ["leave", "one_fund", "split_funds", "next_month"],"surplus_option": ["keep_pouring", "redistribute"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
+            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual", "budget_cut"],"overspend_option": ["leave", "one_fund", "split_funds", "next_month", "combined"],"surplus_option": ["keep_pouring", "redistribute"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
           }
         }
 } as const

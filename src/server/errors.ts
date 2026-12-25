@@ -12,10 +12,12 @@ export function toErrorCode(error: Pick<PostgrestError, "code" | "message">): Er
   if (error.message.includes("uq_transactions_user_id_bill_id_bill_month")) {
     return "bill_already_paid";
   }
-  if (error.code.startsWith("23") || error.code.startsWith("22")) return "invalid_input";
-  if (error.code === "PGRST301" || error.code === "PGRST303") return "unauthenticated";
+  // An answer without a body, such as to a HEAD request, has no code at all.
+  const code = (error.code as string | undefined) ?? "";
+  if (code.startsWith("23") || code.startsWith("22")) return "invalid_input";
+  if (code === "PGRST301" || code === "PGRST303") return "unauthenticated";
   // The code only: messages and details can contain the user's data.
-  console.error("Unexpected database error", error.code);
+  console.error("Unexpected database error", code);
   return "unexpected";
 }
 

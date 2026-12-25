@@ -1,7 +1,7 @@
 -- First sign-in, budget saving, closing and reopening a month (#14, #27, #28, #32).
 begin;
 
-select plan(65);
+select plan(71);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -61,6 +61,8 @@ select throws_ok($$ select pg_temp.close('2026-09-01', 0, '{}', 0, 0, 0) $$, 'no
 insert into public.transactions (id, type, amount, account_id, occurred_at, status, client_id)
   select 'a0000000-0000-0000-0000-000000000099', 'expense', 1000, id, '2026-10-05T12:00:00+07', 'pending', gen_random_uuid() from public.accounts where is_default;
 select throws_ok($$ select pg_temp.close('2026-10-01', 500000, '{"Emergency": 500000}', 0, 0, 0) $$, 'pending_transactions', 'rejects a month with expenses that have no envelope');
+update public.transactions set occurred_at = '2026-08-05T12:00:00+07' where id = 'a0000000-0000-0000-0000-000000000099';
+select throws_ok($$ select pg_temp.close('2026-10-01', 500000, '{"Emergency": 500000}', 0, 0, 0) $$, 'pending_transactions', 'also when it is from before the first budget month');
 update public.transactions set deleted_at = now() where id = 'a0000000-0000-0000-0000-000000000099';
 
 -- Close with a surplus over two funds
@@ -118,9 +120,18 @@ select is(pg_temp.fund('Emergency', '2026-10-01'), 800000::bigint, 'the fund pai
 select is((select close_overspend::text from public.settings), 'one_fund', 'remembers the last choice');
 select public.fn_reopen_month('2026-10-01');
 select is(pg_temp.fund('Emergency', '2026-10-01'), 1000000::bigint, 'reopening gives the money back');
-select lives_ok($$ select pg_temp.close('2026-10-01', -200000, '{}', 0, 200000, 0, 'leave') $$, 'leaves the overspend');
-select is((select closed_uncovered from public.budget_months where month = '2026-10-01'), 200000::bigint, 'and records it as uncovered');
-select public.fn_reopen_month('2026-10-01');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{}', 0, 200000, 0, 'leave') $$, 'invalid_input', 'overspending cannot be left as it is');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{}', 0, 0, 200000, 'leave') $$, 'invalid_input', 'the old option is refused, whatever the amounts');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Emergency": -200000}', 0, 0, 0) $$, 'invalid_input', 'overspending needs a choice');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Emergency": -150000}', 0, 50000, 0, 'one_fund') $$, 'invalid_input', 'a fund that covers a part only is not enough');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{"Emergency": -150000}', 0, 50000, 0, 'split_funds') $$, 'invalid_input', 'nor are all funds together');
+select throws_ok($$ select pg_temp.close('2026-10-01', -200000, '{}', 0, 50000, 150000, 'next_month') $$, 'invalid_input', 'nor is carrying a part');
+-- A month that was closed with 'leave' before ADR-0025
+reset role;
+update public.budget_months set closed_at = now(), closed_net = -200000, closed_uncovered = 200000, closed_unassigned = 0
+ where user_id = '11111111-1111-1111-1111-111111111111' and month = '2026-10-01';
+set local role authenticated;
+select lives_ok($$ select public.fn_reopen_month('2026-10-01') $$, 'a month that was left uncovered earlier can be reopened');
 select lives_ok($$ select pg_temp.close('2026-10-01', -200000, '{}', 0, 0, 200000, 'next_month') $$, 'carries the overspend');
 select is(public.fn_month_net('2026-11-01'), 2799000::bigint, 'next month starts with the carried overspend');
 select public.fn_reopen_month('2026-10-01');
@@ -131,7 +142,7 @@ insert into public.envelope_movements (month, from_envelope_id, to_envelope_id, 
   values ('2026-11-01', pg_temp.env('Bills'), pg_temp.env('Study'), 499000, 'manual');
 select is(public.fn_month_net('2026-11-01'), 2500000::bigint, 'a manual move is not counted twice');
 
-select pg_temp.close('2026-10-01', -200000, '{}', 0, 200000, 0, 'leave');
+select pg_temp.close('2026-10-01', -200000, '{"Emergency": -200000}', 0, 0, 0, 'one_fund');
 select lives_ok($$ select pg_temp.close('2026-11-01', 2500000, '{}', 2500000, 0, 0) $$, 'closes the next month');
 select throws_ok($$ select public.fn_reopen_month('2026-10-01') $$, 'next_month_closed', 'reopens only the latest closed month');
 

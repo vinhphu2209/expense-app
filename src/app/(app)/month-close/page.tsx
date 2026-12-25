@@ -3,10 +3,12 @@ import type { ReactElement } from "react";
 
 import { MonthCloseScreen } from "@/components/month-close/month-close-screen";
 import { ReopenButton } from "@/components/month-close/reopen-button";
+import { UnsentWarning } from "@/components/offline/unsent-warning";
 import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
-import { addMonths, listShortItems, monthKeyOf, monthRange } from "@/lib/domain";
+import { addMonths, listShortItems, monthKeyOf, monthRange, nextBudgets } from "@/lib/domain";
 import { closeMonth, reopenMonth } from "@/server/actions/budget";
+import { getRepayments } from "@/server/queries/cover";
 import {
   countPending,
   ensureMonth,
@@ -21,22 +23,30 @@ import { requireSession } from "@/server/session";
 export const metadata: Metadata = { title: "Đóng tháng" };
 
 export default async function MonthClosePage(): Promise<ReactElement> {
-  const { supabase } = await requireSession();
+  const { supabase, userId } = await requireSession();
   const current = monthKeyOf(new Date());
   await ensureMonth(supabase, current);
   const month = (await getMonthToClose(supabase)) ?? current;
-  const [overview, previous, envelopes, defaults, pending] = await Promise.all([
+  const [overview, next, previous, repayments, envelopes, defaults, pending] = await Promise.all([
     getMonthOverview(supabase, month),
+    getMonthOverview(supabase, addMonths(month, 1)),
     getMonthOverview(supabase, addMonths(month, -1)),
+    getRepayments(supabase, month),
     getEnvelopes(supabase),
     getCloseDefaults(supabase),
-    countPending(supabase, monthRange(month)),
+    countPending(supabase, monthRange(month).to),
   ]);
 
   // A future month cannot be closed: it has no real spending yet.
   const canClose = overview !== null && !overview.isClosed && month <= current && pending === 0;
   return (
     <>
+      <div className="px-4 pt-4 empty:hidden">
+        <UnsentWarning
+          userId={userId}
+          advice="Các khoản này chưa được tính, gửi xong rồi hãy đóng tháng."
+        />
+      </div>
       {canClose ? (
         <MonthCloseScreen
           key={month}
@@ -45,6 +55,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           shortCount={listShortItems(overview.lines, envelopes).length}
           numbers={toCloseInput(overview, envelopes)}
           envelopes={envelopes}
+          budgets={nextBudgets(overview, next, repayments, envelopes)}
           defaults={defaults}
           onClose={closeMonth}
         />
@@ -53,7 +64,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           <BackHeader title="Đóng tháng" href="/more" />
           <p className="text-sm text-muted-foreground">
             {pending > 0
-              ? `Còn ${pending} khoản chi chưa chọn danh mục trong ${monthLabel(month).toLowerCase()}. Chọn xong rồi hãy đóng tháng.`
+              ? `Còn ${pending} khoản chi chưa chọn danh mục tính đến hết ${monthLabel(month).toLowerCase()}. Chọn xong rồi hãy đóng tháng.`
               : "Các tháng đến nay đều đã đóng."}
           </p>
         </div>

@@ -31,12 +31,18 @@ const eslintConfig = defineConfig([
     files: ["tests/e2e/**"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
+  {
+    files: ["public/sw.js"],
+    languageOptions: { globals: { self: "readonly", caches: "readonly", clients: "readonly" } },
+  },
   prettier,
   globalIgnores([
     ".next/**",
     "out/**",
     "build/**",
     "coverage/**",
+    "test-results/**",
+    "playwright-report/**",
     "next-env.d.ts",
     "src/lib/db.types.ts",
   ]),

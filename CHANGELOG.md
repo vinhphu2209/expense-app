@@ -6,11 +6,30 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- When a month is closed, its overspending can be divided over several ways to cover it: borrow from a fund and pay it back monthly, lower next month's budget of an envelope, take it from a fund, or carry it into next month.
+
+### Changed
+
+- Overspending can no longer be left as it is when a month is closed. It is taken from funds or carried into next month, and the month closes only when all of it is covered.
+
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- Expenses can be entered without a connection, also when the app is opened offline. They wait on the phone and are sent once when there is a connection again. Quick-add shows what is waiting, and month close warns about it.
+
+## [0.3.0] - 2026-12-25
+
 ### Added
 
 - An alert after saving an expense when its envelope is nearly used up or below zero. The threshold (80% by default) can be changed in the new settings page.
 - Templates for expenses entered often: one tap on the Quick-add screen fills in the amount, envelope, account and note.
 - Split one bill across several envelopes from the Quick-add screen.
+- An API for iPhone Shortcuts to log expenses without opening the app, with tokens that are created and revoked in the settings. Expenses without a known envelope wait in the transaction list.
 
 ## [0.2.0] - 2026-12-25
 
