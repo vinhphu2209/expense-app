@@ -16,12 +16,10 @@ export default async function FundPage({
   const { supabase } = await requireSession();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [{ month, funds }, history] = await Promise.all([
-    getFunds(supabase, new Date()),
-    getFundHistory(supabase, id),
-  ]);
+  const { month, funds } = await getFunds(supabase, new Date());
   const fund = funds.find((item) => item.envelope.id === id);
   if (!fund) notFound();
+  const history = await getFundHistory(supabase, id, month);
   return (
     <FundDetailScreen
       envelope={fund.envelope}

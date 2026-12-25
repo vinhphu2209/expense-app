@@ -6,6 +6,14 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- Next month's budget can be made before the month starts.
+
+### Fixed
+
+- An account balance can always be corrected, also when some spending was never recorded.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
