@@ -39,15 +39,16 @@ select throws_like(
   $$ insert into public.accounts (user_id, name) values ('11111111-1111-1111-1111-111111111111', '   ') $$,
   '%ck_accounts_name_length%', 'an account name cannot be blank'
 );
-select throws_like(
+-- Correcting a balance works the opening balance out backwards, so it can have any sign.
+select lives_ok(
   $$ insert into public.accounts (user_id, name, type, opening_balance)
      values ('11111111-1111-1111-1111-111111111111', 'Wallet', 'asset', -1) $$,
-  '%ck_accounts_opening_balance_sign%', 'an asset account cannot start negative'
+  'an asset account may start negative after a correction'
 );
-select throws_like(
+select lives_ok(
   $$ insert into public.accounts (user_id, name, type, opening_balance)
-     values ('11111111-1111-1111-1111-111111111111', 'Shopee Later', 'liability', 1) $$,
-  '%ck_accounts_opening_balance_sign%', 'a liability (debt) cannot start positive'
+     values ('11111111-1111-1111-1111-111111111111', 'Corrected debt', 'liability', 1) $$,
+  'a liability may start positive after a correction'
 );
 select lives_ok(
   $$ insert into public.accounts (user_id, name, type, opening_balance)

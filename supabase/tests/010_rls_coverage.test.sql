@@ -161,7 +161,6 @@ select is(
     where n.nspname = 'public' and c.contype = 'c'),
   array[
     'accounts.ck_accounts_name_length', 'accounts.ck_accounts_opening_balance_safe',
-    'accounts.ck_accounts_opening_balance_sign',
     'budget_lines.ck_budget_lines_assigned_amount_safe', 'budget_lines.ck_budget_lines_note_length',
     'budget_lines.ck_budget_lines_pct_range',
     'budget_months.ck_budget_months_bhxh_salary_safe', 'budget_months.ck_budget_months_carried_in_safe',
