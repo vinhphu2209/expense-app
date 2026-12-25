@@ -8,8 +8,10 @@ import {
   Calendar,
   ChevronDown,
   Loader2,
+  Split,
   Wallet,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,7 +25,12 @@ import {
   type CreateTransactionInput,
   CreateTransactionSchema,
   type Envelope,
+  type EnvelopeState,
   localDayOf,
+  type QuickTemplate,
+  type SplitBillInput,
+  SplitBillSchema,
+  type SplitPart,
   type Vnd,
 } from "@/lib/domain";
 import { cn } from "@/lib/utils";
@@ -34,8 +41,11 @@ import { EnvelopeChips } from "./envelope-chips";
 import { EnvelopePickerDrawer } from "./envelope-picker-drawer";
 import { NumericKeypad } from "./numeric-keypad";
 import {
+  alertText,
   appendDigit,
   appendTripleZero,
+  applyTemplate,
+  buildOccurredAt,
   buildQuickAddFields,
   digitsFromVnd,
   findDefaultAccountId,
@@ -48,7 +58,11 @@ import {
   removeLastDigit,
   resolveTransferTarget,
   type SaveAttempt,
+  type TemplateFill,
+  usableTemplates,
 } from "./quick-add-logic";
+import { SplitDrawer } from "./split-drawer";
+import { TemplateStrip } from "./template-strip";
 
 export type QuickAddPrefill = {
   amount?: Vnd | undefined;
@@ -60,8 +74,12 @@ export type QuickAddScreenProps = {
   accounts: Account[];
   envelopes: Envelope[];
   suggestedEnvelopeIds: string[];
+  templates: QuickTemplate[];
   prefill?: QuickAddPrefill | undefined;
-  onSave: (input: CreateTransactionInput) => Promise<ActionResult<{ id: string }>>;
+  onSave: (
+    input: CreateTransactionInput,
+  ) => Promise<ActionResult<{ id: string; alerts: EnvelopeState[] }>>;
+  onSaveSplit: (input: SplitBillInput) => Promise<ActionResult<{ alerts: EnvelopeState[] }>>;
 };
 
 const TYPE_OPTIONS: readonly { value: QuickAddType; label: string }[] = [
@@ -88,9 +106,12 @@ export function QuickAddScreen({
   accounts,
   envelopes,
   suggestedEnvelopeIds,
+  templates,
   prefill,
   onSave,
+  onSaveSplit,
 }: QuickAddScreenProps): ReactElement {
+  const router = useRouter();
   const noteId = useId();
   const initialAccountId = findDefaultAccountId(accounts);
   const initialEnvelopeId =
@@ -100,6 +121,7 @@ export function QuickAddScreen({
 
   const [txnType, setTxnType] = useState<QuickAddType>("expense");
   const [digits, setDigits] = useState<string>(() => digitsFromVnd(prefill?.amount));
+  const [templateFill, setTemplateFill] = useState<TemplateFill | null>(null);
   const [accountId, setAccountId] = useState<string | null>(initialAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(() =>
     resolveTransferTarget(accounts, initialAccountId, null),
@@ -113,12 +135,16 @@ export function QuickAddScreen({
   const [envelopeDrawerOpen, setEnvelopeDrawerOpen] = useState<boolean>(false);
   const [accountDrawerMode, setAccountDrawerMode] = useState<"from" | "to" | null>(null);
   const [dateDrawerOpen, setDateDrawerOpen] = useState<boolean>(false);
+  const [splitDrawerOpen, setSplitDrawerOpen] = useState<boolean>(false);
+  // Kept while the drawer closes: saving clears the amount.
+  const [splitTotal, setSplitTotal] = useState<Vnd | null>(null);
 
   // Kept until the server confirms the entry, so that a retry is recognised as the same one.
   const attemptRef = useRef<SaveAttempt | null>(null);
   const savingRef = useRef<boolean>(false);
 
-  const anyDrawerOpen = envelopeDrawerOpen || accountDrawerMode !== null || dateDrawerOpen;
+  const anyDrawerOpen =
+    envelopeDrawerOpen || accountDrawerMode !== null || dateDrawerOpen || splitDrawerOpen;
 
   useEffect(() => {
     if (anyDrawerOpen || isSaving) return;
@@ -161,9 +187,19 @@ export function QuickAddScreen({
       ? envelopeId
       : null;
 
+  const shownTemplates = usableTemplates(templates, envelopes, accounts);
   const selectedAccount = accounts.find((account) => account.id === effectiveAccountId) ?? null;
   const selectedToAccount = accounts.find((account) => account.id === effectiveToAccountId) ?? null;
   const parsedAmount = parseDigitAmount(digits);
+  const draft = {
+    type: txnType,
+    digits,
+    accountId: effectiveAccountId,
+    toAccountId: effectiveToAccountId,
+    envelopeId: effectiveEnvelopeId,
+    selectedDate,
+    note,
+  };
 
   const canSave =
     parsedAmount !== null &&
@@ -177,9 +213,21 @@ export function QuickAddScreen({
   function handleSelectFromAccount(nextAccountId: string): void {
     const previousAccountId = effectiveAccountId;
     setAccountId(nextAccountId);
+    // Chosen by hand after a template: it stays for the next entry too.
+    setTemplateFill((fill) => fill && { ...fill, accountBefore: nextAccountId });
     if (nextAccountId === effectiveToAccountId) {
       setToAccountId(resolveTransferTarget(accounts, nextAccountId, previousAccountId));
     }
+  }
+
+  /** Only fills in the entry: the user still checks it and presses Save. */
+  function handleSelectTemplate(template: QuickTemplate): void {
+    const next = applyTemplate({ digits, note, accountId }, templateFill, template);
+    setDigits(next.digits);
+    setNote(next.note);
+    setAccountId(next.accountId);
+    setEnvelopeId(template.envelopeId);
+    setTemplateFill(next.fill);
   }
 
   function handleOpenDateDrawer(): void {
@@ -188,44 +236,66 @@ export function QuickAddScreen({
   }
 
   async function handleSave(): Promise<void> {
-    if (savingRef.current) return;
-
-    const draft = {
-      type: txnType,
-      digits,
-      accountId: effectiveAccountId,
-      toAccountId: effectiveToAccountId,
-      envelopeId: effectiveEnvelopeId,
-      selectedDate,
-      note,
-    };
-    const attempt = nextAttempt(attemptRef.current, draft, new Date(), crypto.randomUUID());
-    const { clientId, now } = attempt;
-    const fields = buildQuickAddFields({ ...draft, now });
+    const attempt = startAttempt();
+    if (attempt === null) return;
+    const fields = buildQuickAddFields({ ...draft, now: attempt.now });
     if (fields === null) return;
-
     const input: CreateTransactionInput = {
-      clientId,
+      clientId: attempt.clientId,
       source: "quickadd",
       fields,
     };
-
     const parsed = CreateTransactionSchema.safeParse(input);
     if (!parsed.success) {
       toast.error(errorMessage("invalid_input"));
       return;
     }
+    await send(attempt, parsed.data.fields.amount, () => onSave(input));
+  }
 
+  async function handleSaveSplit(parts: SplitPart[]): Promise<void> {
+    const attempt = startAttempt(parts);
+    if (attempt === null || parsedAmount === null || effectiveAccountId === null) return;
+    const input: SplitBillInput = {
+      splitId: attempt.clientId,
+      accountId: effectiveAccountId,
+      occurredAt: buildOccurredAt(selectedDate, attempt.now),
+      note,
+      parts,
+    };
+    if (!SplitBillSchema.safeParse(input).success) {
+      toast.error(errorMessage("invalid_input"));
+      return;
+    }
+    await send(attempt, parsedAmount, () => onSaveSplit(input));
+  }
+
+  /** Null while another entry is being saved. */
+  function startAttempt(parts?: SplitPart[]): SaveAttempt | null {
+    if (savingRef.current) return null;
+    const nextDraft = parts ? { ...draft, parts } : draft;
+    return nextAttempt(attemptRef.current, nextDraft, new Date(), crypto.randomUUID());
+  }
+
+  async function send(
+    attempt: SaveAttempt,
+    amount: Vnd,
+    save: () => Promise<ActionResult<{ alerts: EnvelopeState[] }>>,
+  ): Promise<void> {
     attemptRef.current = attempt;
     savingRef.current = true;
     setIsSaving(true);
     try {
-      const result = await onSave(input);
+      const result = await save();
       if (result.ok) {
         attemptRef.current = null;
-        toast.success(quickAddSuccessMessage(txnType, parsed.data.fields.amount));
+        showSaved(amount, result.data.alerts);
+        setSplitDrawerOpen(false);
         setDigits("");
         setNote("");
+        // The account of a template is for that entry only.
+        if (templateFill) setAccountId(templateFill.accountBefore);
+        setTemplateFill(null);
         // The next entry is for today again, unless the user picks another day.
         setSelectedDate(null);
       } else {
@@ -239,6 +309,30 @@ export function QuickAddScreen({
       savingRef.current = false;
       setIsSaving(false);
     }
+  }
+
+  function showSaved(amount: Vnd, alerts: readonly EnvelopeState[]): void {
+    const message = quickAddSuccessMessage(txnType, amount);
+    const lines = alerts.flatMap(({ envelopeId: id, alert }) => {
+      const envelope = envelopes.find((item) => item.id === id);
+      return envelope ? [alertText(envelope.name, alert)] : [];
+    });
+    if (lines.length === 0) {
+      toast.success(message);
+      return;
+    }
+    toast.warning(message, {
+      description: lines.join(". "),
+      duration: 8000,
+      ...(alerts.some(({ alert }) => alert.kind === "over") && {
+        action: {
+          label: "Bù",
+          onClick: () => {
+            router.push("/cover");
+          },
+        },
+      }),
+    });
   }
 
   const amountDisplay = formatDigitDisplay(digits);
@@ -378,8 +472,18 @@ export function QuickAddScreen({
         </div>
       )}
 
+      {txnType === "expense" && shownTemplates.length > 0 && (
+        <TemplateStrip
+          templates={shownTemplates}
+          disabled={isSaving}
+          onSelect={handleSelectTemplate}
+        />
+      )}
+
       {txnType === "expense" && (
         <EnvelopeChips
+          // One row less, so that the Save button stays on screen below the templates.
+          limit={shownTemplates.length > 0 ? 4 : 6}
           envelopes={envelopes}
           suggestedEnvelopeIds={suggestedEnvelopeIds}
           selectedId={effectiveEnvelopeId}
@@ -395,7 +499,7 @@ export function QuickAddScreen({
         </p>
       )}
 
-      <div>
+      <div className="flex gap-2">
         <Label htmlFor={noteId} className="sr-only">
           Ghi chú
         </Label>
@@ -407,8 +511,23 @@ export function QuickAddScreen({
           disabled={isSaving}
           onChange={(event) => setNote(event.target.value)}
           placeholder="Ghi chú (không bắt buộc)"
-          className="h-11 rounded-xl text-base md:text-base"
+          className="h-11 min-w-0 flex-1 rounded-xl text-base md:text-base"
         />
+        {txnType === "expense" && envelopes.length > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSaving || parsedAmount === null || effectiveAccountId === null}
+            onClick={() => {
+              setSplitTotal(parsedAmount);
+              setSplitDrawerOpen(true);
+            }}
+            className="h-11 rounded-xl px-3"
+          >
+            <Split aria-hidden />
+            Tách
+          </Button>
+        )}
       </div>
 
       <NumericKeypad
@@ -464,6 +583,18 @@ export function QuickAddScreen({
         }}
         onSelect={setToAccountId}
       />
+
+      {splitTotal !== null && (
+        <SplitDrawer
+          open={splitDrawerOpen}
+          total={splitTotal}
+          envelopes={envelopes}
+          firstEnvelopeId={effectiveEnvelopeId}
+          isSaving={isSaving}
+          onOpenChange={setSplitDrawerOpen}
+          onSave={handleSaveSplit}
+        />
+      )}
 
       {todayDay !== "" && (
         <DatePickerDrawer

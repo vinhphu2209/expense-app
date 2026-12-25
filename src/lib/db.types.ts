@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"api_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"last_used_at": string | null,"revoked_at": string | null,"token_hash": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": Database["public"]['Enums']["audit_action"],"after": Json | null,"before": Json | null,"created_at": string,"id": number,"row_id": string,"table_name": string,"user_id": string
@@ -177,6 +191,38 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"quick_templates": {
+                  Row: {
+                    "account_id": string,"amount": number | null,"created_at": string,"envelope_id": string,"id": string,"label": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"amount"?: number | null,"created_at"?: string,"envelope_id": string,"id"?: string,"label": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"amount"?: number | null,"created_at"?: string,"envelope_id"?: string,"id"?: string,"label"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_quick_templates_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "fk_quick_templates_account"
+      columns: ["user_id","account_id"]
+isOneToOne: false
+      referencedRelation: "v_account_balance"
+      referencedColumns: ["user_id","account_id"]
+    },{
+      foreignKeyName: "fk_quick_templates_envelope"
+      columns: ["user_id","envelope_id"]
+isOneToOne: false
+      referencedRelation: "envelopes"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"recurring_bills": {
                   Row: {
                     "account_id": string,"archived_at": string | null,"created_at": string,"due_day": number,"envelope_id": string | null,"expected_amount": number | null,"first_month": string,"id": string,"last_month": string | null,"name": string,"to_account_id": string | null,"updated_at": string,"user_id": string
@@ -293,14 +339,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "account_id": string,"amount": number,"bill_id": string | null,"bill_month": string | null,"client_id": string | null,"created_at": string,"deleted_at": string | null,"envelope_id": string | null,"id": string,"merchant": string | null,"note": string | null,"occurred_at": string,"source": Database["public"]['Enums']["txn_source"],"status": Database["public"]['Enums']["txn_status"],"tags": (string)[],"to_account_id": string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at": string,"user_id": string
+                    "account_id": string,"amount": number,"bill_id": string | null,"bill_month": string | null,"client_id": string | null,"created_at": string,"deleted_at": string | null,"envelope_id": string | null,"id": string,"merchant": string | null,"note": string | null,"occurred_at": string,"source": Database["public"]['Enums']["txn_source"],"split_id": string | null,"status": Database["public"]['Enums']["txn_status"],"tags": (string)[],"to_account_id": string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount": number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
+                    "account_id": string,"amount": number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"split_id"?: string | null,"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type": Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "account_id"?: string,"amount"?: number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type"?: Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
+                    "account_id"?: string,"amount"?: number,"bill_id"?: string | null,"bill_month"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"envelope_id"?: string | null,"id"?: string,"merchant"?: string | null,"note"?: string | null,"occurred_at"?: string,"source"?: Database["public"]['Enums']["txn_source"],"split_id"?: string | null,"status"?: Database["public"]['Enums']["txn_status"],"tags"?: (string)[],"to_account_id"?: string | null,"type"?: Database["public"]['Enums']["txn_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -393,6 +439,14 @@ isOneToOne: false
               "assigned": number,"balance": number,"envelope_id": string,"moved": number,"opening": number,"spent": number
             }[]
                            },
+"fn_ingest_expense":
+{ Args: { "p_account"?: string,"p_amount": number,"p_client_id": string,"p_envelope"?: string,"p_note"?: string,"p_occurred_at"?: string,"p_token": string }; Returns: {
+              "account": string,"amount": number,"envelope": string
+            }[]
+                           },
+"fn_ingest_options":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "fn_initialize_user":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -424,6 +478,9 @@ isOneToOne: false
                            },
 "fn_take_back_installments":
 { Args: { "p_id": string,"p_month": string }; Returns: undefined
+                           },
+"fn_token_user":
+{ Args: { "p_token": string }; Returns: string
                            },
 "fn_undo_cover":
 { Args: { "p_amount": number,"p_from_envelope_id": string,"p_month": string,"p_to_envelope_id": string }; Returns: undefined

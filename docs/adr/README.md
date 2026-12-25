@@ -26,3 +26,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0020](0020-email-and-password-sign-in.md) | Sign in with email and password | Accepted | 2026-12-24 |
 | [0021](0021-production-access-with-least-privilege.md) | Give each production workflow the least access it needs | Accepted (amended by 0022) | 2026-12-24 |
 | [0022](0022-release-on-go-ahead-in-chat.md) | Release when Phú says so in chat, without an approval on GitHub | Accepted | 2026-12-24 |
+| [0023](0023-api-tokens-checked-in-the-database.md) | Check API tokens in the database, without a secret key in the app | Accepted | 2026-12-25 |

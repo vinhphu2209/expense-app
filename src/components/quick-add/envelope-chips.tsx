@@ -13,6 +13,8 @@ export type EnvelopeChipsProps = {
   envelopes: readonly Envelope[];
   suggestedEnvelopeIds: readonly string[];
   selectedId: string | null;
+  /** How many suggestions to show. */
+  limit: number;
   disabled?: boolean;
   onSelect: (envelopeId: string) => void;
   onOpenAll: () => void;
@@ -22,6 +24,7 @@ export function EnvelopeChips({
   envelopes,
   suggestedEnvelopeIds,
   selectedId,
+  limit,
   disabled = false,
   onSelect,
   onOpenAll,
@@ -34,7 +37,7 @@ export function EnvelopeChips({
     );
   }
 
-  const topEnvelopes = pickTopEnvelopes(envelopes, suggestedEnvelopeIds, 6);
+  const topEnvelopes = pickTopEnvelopes(envelopes, suggestedEnvelopeIds, limit);
   const selectedOutsideTop =
     selectedId !== null && !topEnvelopes.some((envelope) => envelope.id === selectedId)
       ? (envelopes.find((envelope) => envelope.id === selectedId) ?? null)

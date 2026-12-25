@@ -6,6 +6,15 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- An alert after saving an expense when its envelope is nearly used up or below zero. The threshold (80% by default) can be changed in the new settings page.
+- Templates for expenses entered often: one tap on the Quick-add screen fills in the amount, envelope, account and note.
+- Split one bill across several envelopes from the Quick-add screen.
+- An API for iPhone Shortcuts to log expenses without opening the app, with tokens that are created and revoked in the settings. Expenses without a known envelope wait in the transaction list.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

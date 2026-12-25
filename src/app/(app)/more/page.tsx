@@ -4,6 +4,7 @@ import {
   ChevronRight,
   type LucideIcon,
   ReceiptText,
+  Settings,
   Settings2,
   Wallet,
 } from "lucide-react";
@@ -41,6 +42,12 @@ const LINKS: { href: string; label: string; description: string; icon: LucideIco
     label: "Cài đặt quỹ",
     description: "Mục tiêu và tỷ lệ nhận tiền dư",
     icon: Settings2,
+  },
+  {
+    href: "/settings",
+    label: "Cài đặt",
+    description: "Mẫu nhập nhanh, mức cảnh báo",
+    icon: Settings,
   },
 ];
 

@@ -1,9 +1,12 @@
 import {
   type Account,
   type Envelope,
+  type EnvelopeAlert,
   formatVnd,
   localDayOf,
   parseVnd,
+  type QuickTemplate,
+  type SplitPart,
   type TransactionFields,
   type Vnd,
   ZERO_VND,
@@ -55,6 +58,49 @@ export function digitsFromVnd(amount: Vnd | undefined): string {
   const digits = String(amount);
   // Cutting a longer amount would silently change it.
   return digits.length > MAX_AMOUNT_DIGITS ? "" : digits;
+}
+
+/** What the last chosen template filled in, and the account that was selected before it. */
+export type TemplateFill = { digits: string | null; note: string; accountBefore: string | null };
+
+type TemplateTarget = { digits: string; note: string; accountId: string | null };
+
+/**
+ * The entry after choosing a template. What the user typed stays where the template has nothing or
+ * would overwrite a note; what an earlier template filled in never stays, because that would save
+ * the wrong amount.
+ */
+export function applyTemplate(
+  current: TemplateTarget,
+  previous: TemplateFill | null,
+  template: Pick<QuickTemplate, "label" | "amount" | "accountId">,
+): TemplateTarget & { fill: TemplateFill } {
+  const typedDigits = current.digits === previous?.digits ? "" : current.digits;
+  const typedNote = current.note === previous?.note ? "" : current.note;
+  const filledDigits = template.amount === null ? null : digitsFromVnd(template.amount);
+  return {
+    digits: filledDigits ?? typedDigits,
+    note: typedNote.trim() === "" ? template.label : typedNote,
+    accountId: template.accountId,
+    fill: {
+      digits: filledDigits,
+      note: template.label,
+      accountBefore: previous ? previous.accountBefore : current.accountId,
+    },
+  };
+}
+
+/** Templates whose envelope and account are both still in use. */
+export function usableTemplates(
+  templates: readonly QuickTemplate[],
+  envelopes: readonly Envelope[],
+  accounts: readonly Account[],
+): QuickTemplate[] {
+  return templates.filter(
+    (template) =>
+      envelopes.some((envelope) => envelope.id === template.envelopeId) &&
+      accounts.some((account) => account.id === template.accountId),
+  );
 }
 
 export function parseDigitAmount(digits: string): Vnd | null {
@@ -178,7 +224,10 @@ export function buildOccurredAt(selectedDate: string | null, now: Date): string 
   return `${selectedDate}T12:00:00+07:00`;
 }
 
-export type QuickAddDraft = Omit<BuildQuickAddFieldsParams, "now">;
+export type QuickAddDraft = Omit<BuildQuickAddFieldsParams, "now"> & {
+  /** Set when the bill is split across envelopes. */
+  parts?: readonly SplitPart[];
+};
 
 /** What was sent last and not yet confirmed as saved. */
 export type SaveAttempt = { clientId: string; draftKey: string; now: Date };
@@ -231,4 +280,12 @@ export function quickAddSuccessMessage(type: QuickAddType, amount: Vnd): string 
   if (type === "income") return `Đã lưu thu nhập ${formatted}`;
   if (type === "transfer") return `Đã lưu chuyển khoản ${formatted}`;
   return `Đã lưu chi tiêu ${formatted}`;
+}
+
+/** Line about one envelope in the message after saving an expense. */
+export function alertText(envelopeName: string, alert: EnvelopeAlert): string {
+  if (alert.kind === "over") return `${envelopeName} đang âm ${formatVnd(alert.by)}`;
+  return alert.left === 0
+    ? `${envelopeName} đã dùng hết ngân sách`
+    : `${envelopeName} đã dùng ${alert.pct}%, còn ${formatVnd(alert.left)}`;
 }

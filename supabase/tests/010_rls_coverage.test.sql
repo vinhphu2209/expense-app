@@ -2,13 +2,13 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(26);
+select plan(29);
 
 select tables_are(
   'public',
   array[
-    'accounts', 'audit_log', 'budget_lines', 'budget_months', 'envelope_aliases',
-    'envelope_groups', 'envelope_movements', 'envelopes', 'recurring_bills', 'repayments', 'settings',
+    'accounts', 'api_tokens', 'audit_log', 'budget_lines', 'budget_months', 'envelope_aliases',
+    'envelope_groups', 'envelope_movements', 'envelopes', 'quick_templates', 'recurring_bills', 'repayments', 'settings',
     'transactions'
   ],
   'public has exactly the expected tables (a new table must be added here with RLS tests)'
@@ -48,6 +48,11 @@ select policies_are('public', 'recurring_bills', array[
   'recurring_bills: select own rows', 'recurring_bills: insert own rows', 'recurring_bills: update own rows']);
 select policies_are('public', 'repayments', array[
   'repayments: select own rows', 'repayments: insert own rows', 'repayments: update own rows']);
+select policies_are('public', 'api_tokens', array[
+  'api_tokens: select own rows', 'api_tokens: insert own rows', 'api_tokens: update own rows']);
+select policies_are('public', 'quick_templates', array[
+  'quick_templates: select own rows', 'quick_templates: insert own rows',
+  'quick_templates: update own rows', 'quick_templates: delete own rows']);
 select policies_are('public', 'audit_log', array['audit_log: select own rows']);
 
 -- Every policy applies only to authenticated users and only to their own rows.
@@ -58,8 +63,13 @@ select is(
       and (roles <> '{authenticated}'::name[]
            or coalesce(qual, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)'
            or coalesce(with_check, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)')),
-  array['envelope_movements / envelope_movements: insert own rows']::text[],
-  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason)'
+  array['api_tokens / api_tokens: update own rows', 'envelope_movements / envelope_movements: insert own rows']::text[],
+  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason, tokens can only be revoked)'
+);
+select is(
+  (select with_check from pg_policies where policyname = 'api_tokens: update own rows'),
+  '((( SELECT auth.uid() AS uid) = user_id) AND (revoked_at IS NOT NULL))',
+  'a token can only be revoked, by its owner'
 );
 select is(
   (select with_check from pg_policies where policyname = 'envelope_movements: insert own rows'),
@@ -110,7 +120,7 @@ select is(
            or has_function_privilege('authenticated', p.oid, 'execute'))),
   array[
     'fn_assert_month_open', 'fn_close_month', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
-    'fn_fund_balances', 'fn_initialize_user', 'fn_month_net', 'fn_open_debt', 'fn_pay_installments', 'fn_reopen_month', 'fn_repayments',
+    'fn_fund_balances', 'fn_ingest_expense', 'fn_ingest_options', 'fn_initialize_user', 'fn_month_net', 'fn_open_debt', 'fn_pay_installments', 'fn_reopen_month', 'fn_repayments',
     'fn_save_budget', 'fn_start_repayment', 'fn_stop_repayment', 'fn_take_back_installments', 'fn_undo_cover'
   ]::text[],
   'clients can execute exactly the functions granted to them'
@@ -121,8 +131,8 @@ select is(
     where n.nspname = 'public'
       and (has_function_privilege('anon', p.oid, 'execute')
            or (p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')))),
-  array['fn_close_month', 'fn_reopen_month']::text[],
-  'anon can execute nothing, and only the close functions run with more rights than the user'
+  array['fn_close_month', 'fn_ingest_expense', 'fn_ingest_options', 'fn_reopen_month']::text[],
+  'only the close functions and the ingest, which needs a token, run with more rights than the caller'
 );
 select is(
   (select coalesce(array_agg(c.relname::text order by c.relname), '{}')
@@ -153,7 +163,7 @@ select is(
            or (table_name = 'envelope_movements' and privilege_type = 'UPDATE'))),
   array[
     'accounts:DELETE', 'budget_lines:DELETE', 'envelope_aliases:DELETE',
-    'envelope_groups:DELETE', 'envelopes:DELETE'
+    'envelope_groups:DELETE', 'envelopes:DELETE', 'quick_templates:DELETE'
   ]::text[],
   'clients may delete only configuration rows; history tables are protected by privileges'
 );
@@ -165,6 +175,7 @@ select is(
     where n.nspname = 'public' and c.contype = 'c'),
   array[
     'accounts.ck_accounts_name_length', 'accounts.ck_accounts_opening_balance_safe',
+    'api_tokens.ck_api_tokens_label_length', 'api_tokens.ck_api_tokens_token_hash_format',
     'budget_lines.ck_budget_lines_assigned_amount_safe', 'budget_lines.ck_budget_lines_note_length',
     'budget_lines.ck_budget_lines_pct_range',
     'budget_months.ck_budget_months_bhxh_salary_safe', 'budget_months.ck_budget_months_carried_in_safe',
@@ -180,6 +191,7 @@ select is(
     'envelopes.ck_envelopes_description_length', 'envelopes.ck_envelopes_name_length',
     'envelopes.ck_envelopes_pour_only_for_funds', 'envelopes.ck_envelopes_pour_pct_range',
     'envelopes.ck_envelopes_target_only_for_funds',
+    'quick_templates.ck_quick_templates_amount_positive', 'quick_templates.ck_quick_templates_label_length',
     'recurring_bills.ck_recurring_bills_distinct_accounts', 'recurring_bills.ck_recurring_bills_due_day_range',
     'recurring_bills.ck_recurring_bills_expected_amount_positive',
     'recurring_bills.ck_recurring_bills_expense_or_transfer', 'recurring_bills.ck_recurring_bills_months',

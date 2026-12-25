@@ -1,6 +1,6 @@
 # Quality gate for every PR and for pushes to develop/main.
 # Required status checks (rulesets on main/develop): `check`, `db` (this file), `pr-title` (pr-title.yml).
-# Later jobs: integration tests (P1-02, #20), Playwright e2e (P1-10, #30).
+# `e2e` is not a required check yet.
 name: ci
 
 on:
@@ -56,5 +56,36 @@ jobs:
         run: pnpm db:reset
       - name: pgTAP tests
         run: pnpm db:test
+      - name: Integration tests of the server layer
+        run: pnpm test:int
       - name: Generated types match the schema
         run: pnpm db:types:check
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Both only download and install, so they run at the same time.
+      - name: Install WebKit and start Supabase (database, auth, API only)
+        timeout-minutes: 8
+        run: |
+          pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor &
+          pnpm exec playwright install --with-deps webkit
+          wait $!
+      - name: Playwright on WebKit with the iPhone profile
+        run: pnpm test:e2e
+      # Fictional data and users that exist only on this runner.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
