@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- An alert after saving an expense when its envelope is nearly used up or below zero. The threshold (80% by default) can be changed in the new settings page.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
