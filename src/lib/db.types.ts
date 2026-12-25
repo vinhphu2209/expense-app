@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"api_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"last_used_at": string | null,"revoked_at": string | null,"token_hash": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"last_used_at"?: string | null,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": Database["public"]['Enums']["audit_action"],"after": Json | null,"before": Json | null,"created_at": string,"id": number,"row_id": string,"table_name": string,"user_id": string
@@ -425,6 +439,14 @@ isOneToOne: false
               "assigned": number,"balance": number,"envelope_id": string,"moved": number,"opening": number,"spent": number
             }[]
                            },
+"fn_ingest_expense":
+{ Args: { "p_account"?: string,"p_amount": number,"p_client_id": string,"p_envelope"?: string,"p_note"?: string,"p_occurred_at"?: string,"p_token": string }; Returns: {
+              "account": string,"amount": number,"envelope": string
+            }[]
+                           },
+"fn_ingest_options":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "fn_initialize_user":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -456,6 +478,9 @@ isOneToOne: false
                            },
 "fn_take_back_installments":
 { Args: { "p_id": string,"p_month": string }; Returns: undefined
+                           },
+"fn_token_user":
+{ Args: { "p_token": string }; Returns: string
                            },
 "fn_undo_cover":
 { Args: { "p_amount": number,"p_from_envelope_id": string,"p_month": string,"p_to_envelope_id": string }; Returns: undefined

@@ -24,6 +24,7 @@ import {
   filterTransactions,
   formatVietnameseDay,
   groupTransactionsByDay,
+  isPendingExpense,
   sumExpenseTransactions,
   type TransactionFilters,
 } from "./transactions-logic";
@@ -62,6 +63,9 @@ export function TransactionsScreen({
   const dayGroups = groupTransactionsByDay(filteredTransactions);
   const totalExpense = sumExpenseTransactions(filteredTransactions);
 
+  const pendingExpenses = transactions.filter(isPendingExpense);
+  const nextPending = pendingExpenses[0];
+
   const selectedTransaction =
     selectedTransactionId !== null
       ? (transactions.find((transaction) => transaction.id === selectedTransactionId) ?? null)
@@ -75,6 +79,17 @@ export function TransactionsScreen({
         transactionCount={filteredTransactions.length}
         hasAnyTransactions={transactions.length > 0}
       />
+
+      {nextPending ? (
+        <button
+          type="button"
+          onClick={() => setSelectedTransactionId(nextPending.id)}
+          className="min-h-11 rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-sm text-amber-900"
+        >
+          Có {pendingExpenses.length} khoản chưa chọn danh mục nên chưa tính vào ngân sách. Chạm để
+          chọn.
+        </button>
+      ) : null}
 
       <TransactionFiltersBar
         filters={filters}

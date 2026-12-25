@@ -1,7 +1,7 @@
 -- First sign-in, budget saving, closing and reopening a month (#14, #27, #28, #32).
 begin;
 
-select plan(65);
+select plan(66);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -61,6 +61,8 @@ select throws_ok($$ select pg_temp.close('2026-09-01', 0, '{}', 0, 0, 0) $$, 'no
 insert into public.transactions (id, type, amount, account_id, occurred_at, status, client_id)
   select 'a0000000-0000-0000-0000-000000000099', 'expense', 1000, id, '2026-10-05T12:00:00+07', 'pending', gen_random_uuid() from public.accounts where is_default;
 select throws_ok($$ select pg_temp.close('2026-10-01', 500000, '{"Emergency": 500000}', 0, 0, 0) $$, 'pending_transactions', 'rejects a month with expenses that have no envelope');
+update public.transactions set occurred_at = '2026-08-05T12:00:00+07' where id = 'a0000000-0000-0000-0000-000000000099';
+select throws_ok($$ select pg_temp.close('2026-10-01', 500000, '{"Emergency": 500000}', 0, 0, 0) $$, 'pending_transactions', 'also when it is from before the first budget month');
 update public.transactions set deleted_at = now() where id = 'a0000000-0000-0000-0000-000000000099';
 
 -- Close with a surplus over two funds

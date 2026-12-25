@@ -59,7 +59,7 @@ export async function signInTestUser(
   return client;
 }
 
-function newClient(url: string, key: string): SupabaseClient<Database> {
+export function newClient(url: string, key: string): SupabaseClient<Database> {
   return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
