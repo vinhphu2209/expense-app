@@ -7,6 +7,8 @@ import { EnvelopeIcon } from "@/components/shared/envelope-icon";
 import { Badge } from "@/components/ui/badge";
 import { type Envelope, formatVnd, type TransactionView } from "@/lib/domain";
 
+import { isPendingExpense } from "./transactions-logic";
+
 export type TransactionRowProps = {
   transaction: TransactionView;
   accountName: string;
@@ -24,9 +26,11 @@ export function TransactionRow({
 }: TransactionRowProps): ReactElement {
   const formattedAmount = formatVnd(transaction.amount);
 
+  const isPending = isPendingExpense(transaction);
+
   const title =
     transaction.type === "expense"
-      ? (envelope?.name ?? "Chi tiêu")
+      ? (envelope?.name ?? (isPending ? "Chưa chọn danh mục" : "Chi tiêu"))
       : transaction.type === "income"
         ? "Thu nhập"
         : `${accountName} → ${toAccountName ?? "Tài khoản khác"}`;
@@ -65,6 +69,7 @@ export function TransactionRow({
           <span className="truncate text-sm font-medium text-foreground">{title}</span>
           {transaction.type === "income" && <Badge variant="secondary">Thu</Badge>}
           {transaction.type === "transfer" && <Badge variant="outline">Chuyển</Badge>}
+          {isPending && <Badge variant="destructive">Cần chọn</Badge>}
           {transaction.type === "expense" && envelope?.isArchived && (
             <Badge variant="secondary">Đã lưu trữ</Badge>
           )}

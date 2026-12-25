@@ -75,6 +75,11 @@ export function filterTransactions(
   });
 }
 
+/** An expense without an envelope, sent by a Shortcut. No budget counts it until one is chosen. */
+export function isPendingExpense(transaction: TransactionView): boolean {
+  return transaction.type === "expense" && transaction.envelopeId === null;
+}
+
 /** Sums spending across expense transactions only; income and transfers are excluded. */
 export function sumExpenseTransactions(transactions: readonly TransactionView[]): Vnd {
   const expenseAmounts: Vnd[] = [];

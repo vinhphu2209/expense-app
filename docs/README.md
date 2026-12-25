@@ -19,7 +19,8 @@ Every doc in this folder is listed here ([documentation conventions](conventions
 
 | Doc | Purpose |
 | --- | --- |
-| `architecture/` | C4 context/container, deployment, data model, security model, API (planned: task P0-00d) |
+| [architecture/api.md](architecture/api.md) | `/api/ingest` for iOS Shortcuts |
+| `architecture/` | C4 context/container, deployment, data model, security model (planned: task P0-00d) |
 
 ## Conventions
 
