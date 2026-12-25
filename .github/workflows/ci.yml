@@ -73,10 +73,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install WebKit
-        run: pnpm exec playwright install --with-deps webkit
-      - name: Start Supabase (database, auth, API only)
-        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
+      # Both only download and install, so they run at the same time.
+      - name: Install WebKit and start Supabase (database, auth, API only)
+        timeout-minutes: 8
+        run: |
+          pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor &
+          pnpm exec playwright install --with-deps webkit
+          wait $!
       - name: Playwright on WebKit with the iPhone profile
         run: pnpm test:e2e
       # Fictional data and users that exist only on this runner.
