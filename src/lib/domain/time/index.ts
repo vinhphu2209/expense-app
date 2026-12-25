@@ -1,5 +1,6 @@
 export {
   addMonths,
+  isCurrentOrNextMonth,
   localDayOf,
   localHourOf,
   type MonthKey,

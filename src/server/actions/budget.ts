@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 
 import {
   type ActionResult,
-  addMonths,
   assignedAmount,
   type CloseMonthInput,
   CloseMonthSchema,
+  isCurrentOrNextMonth,
   type MonthKey,
   monthKeyOf,
   MonthKeySchema,
@@ -44,16 +44,19 @@ export async function saveBudget(input: SaveBudgetInput): Promise<ActionResult> 
   return toResult(error);
 }
 
-/** Creates next month's budget ahead of time, copied from this month. Does nothing when it exists. */
-export async function planNextMonth(): Promise<ActionResult> {
+/**
+ * Creates the budget of the month on the page, copied from the month before. Does nothing when it
+ * exists. The page may have been opened before midnight, so its month can be the current one by now.
+ */
+export async function planMonth(month: MonthKey): Promise<ActionResult> {
+  const parsed = MonthKeySchema.safeParse(month);
+  const now = new Date();
+  if (!parsed.success || !isCurrentOrNextMonth(parsed.data, now)) return fail("invalid_input");
   const session = await getSession();
   if (session === null) return fail("unauthenticated");
-  const current = monthKeyOf(new Date());
   // This month first: the next one copies its income and percentages.
-  await ensureMonth(session.supabase, current);
-  const { error } = await session.supabase.rpc("fn_create_month", {
-    p_month: addMonths(current, 1),
-  });
+  await ensureMonth(session.supabase, monthKeyOf(now));
+  const { error } = await session.supabase.rpc("fn_create_month", { p_month: parsed.data });
   if (!error) revalidatePath("/", "layout");
   return toResult(error);
 }

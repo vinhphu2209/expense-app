@@ -5,7 +5,7 @@ import { BudgetScreen } from "@/components/budget/budget-screen";
 import { PlanMonthButton } from "@/components/budget/plan-month-button";
 import { MonthNav } from "@/components/shared/month-nav";
 import { addMonths, monthKeyOf } from "@/lib/domain";
-import { planNextMonth, saveBudget } from "@/server/actions/budget";
+import { planMonth, saveBudget } from "@/server/actions/budget";
 import { ensureMonth, getMonthOverview } from "@/server/queries/months";
 import { getEnvelopes } from "@/server/queries/reference";
 import { monthParam } from "@/server/search-params";
@@ -32,7 +32,9 @@ export default async function BudgetPage({
         <p className="py-10 text-center text-sm text-muted-foreground">
           Tháng này chưa có ngân sách.
         </p>
-        {month === addMonths(current, 1) ? <PlanMonthButton onPlan={planNextMonth} /> : null}
+        {month === addMonths(current, 1) ? (
+          <PlanMonthButton month={month} onPlan={planMonth} />
+        ) : null}
       </div>
     );
   }
