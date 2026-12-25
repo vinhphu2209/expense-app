@@ -184,7 +184,7 @@ export function CoverScreen({
           ))}
         </ul>
       )}
-      {items.length > 0 && sources.length === 0 ? (
+      {sources.length === 0 && items.some((short) => openShort(short) > 0) ? (
         <p className="text-sm text-muted-foreground">
           Hiện không có danh mục hay quỹ nào còn tiền để bù.
         </p>
