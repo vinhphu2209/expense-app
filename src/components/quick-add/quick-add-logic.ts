@@ -1,6 +1,7 @@
 import {
   type Account,
   type Envelope,
+  type EnvelopeAlert,
   formatVnd,
   localDayOf,
   parseVnd,
@@ -231,4 +232,12 @@ export function quickAddSuccessMessage(type: QuickAddType, amount: Vnd): string 
   if (type === "income") return `Đã lưu thu nhập ${formatted}`;
   if (type === "transfer") return `Đã lưu chuyển khoản ${formatted}`;
   return `Đã lưu chi tiêu ${formatted}`;
+}
+
+/** Second line of the message after saving an expense. */
+export function alertText(envelopeName: string, alert: EnvelopeAlert): string {
+  if (alert.kind === "over") return `${envelopeName} đang âm ${formatVnd(alert.by)}`;
+  return alert.left === 0
+    ? `${envelopeName} đã dùng hết ngân sách`
+    : `${envelopeName} đã dùng ${alert.pct}%, còn ${formatVnd(alert.left)}`;
 }

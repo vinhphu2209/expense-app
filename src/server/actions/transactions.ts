@@ -7,13 +7,16 @@ import {
   type ActionResult,
   type CreateTransactionInput,
   CreateTransactionSchema,
+  type EnvelopeAlert,
+  monthKeyOf,
   toVnd,
   type UpdateTransactionInput,
   UpdateTransactionSchema,
 } from "@/lib/domain";
 
 import { fail, toErrorCode } from "../errors";
-import { getSession } from "../session";
+import { getEnvelopeAlert } from "../queries/alerts";
+import { getSession, type SessionClient } from "../session";
 import { isSameEntry, toRow, type TransactionRow } from "../transaction-row";
 
 import "server-only";
@@ -25,7 +28,7 @@ import "server-only";
  */
 export async function createTransaction(
   input: CreateTransactionInput,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; alert: EnvelopeAlert | null }>> {
   const parsed = CreateTransactionSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const session = await getSession();
@@ -59,7 +62,20 @@ export async function createTransaction(
     id = saved.data.id;
   }
   revalidatePath("/", "layout");
-  return { ok: true, data: { id } };
+  return { ok: true, data: { id, alert: await alertAfter(session.supabase, row) } };
+}
+
+/** The entry is saved already, so a failed lookup only means that no alert is shown. */
+async function alertAfter(
+  supabase: SessionClient,
+  row: TransactionRow,
+): Promise<EnvelopeAlert | null> {
+  if (row.type !== "expense" || row.envelope_id === null) return null;
+  try {
+    return await getEnvelopeAlert(supabase, row.envelope_id, monthKeyOf(new Date(row.occurred_at)));
+  } catch {
+    return null;
+  }
 }
 
 /** The database keeps the previous version in `audit_log` (plan §3.7). */

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type Account, type Envelope, toVnd, ZERO_VND } from "@/lib/domain";
 
 import {
+  alertText,
   appendDigit,
   appendTripleZero,
   buildOccurredAt,
@@ -295,5 +296,16 @@ describe("nextAttempt", () => {
 
   it("starts a new entry once the previous one is confirmed", () => {
     expect(nextAttempt(null, draft, later, "id-2").clientId).toBe("id-2");
+  });
+});
+
+describe("alertText", () => {
+  it("names the envelope and what is left or missing", () => {
+    const near = { kind: "near", pct: 85, left: toVnd(150_000) } as const;
+    expect(alertText("Food", near)).toBe("Food đã dùng 85%, còn 150.000đ");
+    expect(alertText("Food", { ...near, pct: 100, left: toVnd(0) })).toBe(
+      "Food đã dùng hết ngân sách",
+    );
+    expect(alertText("Food", { kind: "over", by: toVnd(20_000) })).toBe("Food đang âm 20.000đ");
   });
 });

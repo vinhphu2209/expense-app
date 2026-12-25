@@ -10,6 +10,7 @@ import {
   Loader2,
   Wallet,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +24,7 @@ import {
   type CreateTransactionInput,
   CreateTransactionSchema,
   type Envelope,
+  type EnvelopeAlert,
   localDayOf,
   type Vnd,
 } from "@/lib/domain";
@@ -34,6 +36,7 @@ import { EnvelopeChips } from "./envelope-chips";
 import { EnvelopePickerDrawer } from "./envelope-picker-drawer";
 import { NumericKeypad } from "./numeric-keypad";
 import {
+  alertText,
   appendDigit,
   appendTripleZero,
   buildQuickAddFields,
@@ -61,7 +64,9 @@ export type QuickAddScreenProps = {
   envelopes: Envelope[];
   suggestedEnvelopeIds: string[];
   prefill?: QuickAddPrefill | undefined;
-  onSave: (input: CreateTransactionInput) => Promise<ActionResult<{ id: string }>>;
+  onSave: (
+    input: CreateTransactionInput,
+  ) => Promise<ActionResult<{ id: string; alert: EnvelopeAlert | null }>>;
 };
 
 const TYPE_OPTIONS: readonly { value: QuickAddType; label: string }[] = [
@@ -91,6 +96,7 @@ export function QuickAddScreen({
   prefill,
   onSave,
 }: QuickAddScreenProps): ReactElement {
+  const router = useRouter();
   const noteId = useId();
   const initialAccountId = findDefaultAccountId(accounts);
   const initialEnvelopeId =
@@ -223,7 +229,25 @@ export function QuickAddScreen({
       const result = await onSave(input);
       if (result.ok) {
         attemptRef.current = null;
-        toast.success(quickAddSuccessMessage(txnType, parsed.data.fields.amount));
+        const message = quickAddSuccessMessage(txnType, parsed.data.fields.amount);
+        const { alert } = result.data;
+        const envelope = envelopes.find((item) => item.id === effectiveEnvelopeId);
+        if (alert && envelope) {
+          toast.warning(message, {
+            description: alertText(envelope.name, alert),
+            duration: 8000,
+            ...(alert.kind === "over" && {
+              action: {
+                label: "Bù",
+                onClick: () => {
+                  router.push("/cover");
+                },
+              },
+            }),
+          });
+        } else {
+          toast.success(message);
+        }
         setDigits("");
         setNote("");
         // The next entry is for today again, unless the user picks another day.
