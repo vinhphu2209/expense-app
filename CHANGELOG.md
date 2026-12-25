@@ -9,6 +9,7 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 ### Added
 
 - Next month's budget can be made before the month starts.
+- Cover envelopes and funds below zero one by one, from the envelopes or funds you choose, and undo it while the month is open.
 
 ### Fixed
 

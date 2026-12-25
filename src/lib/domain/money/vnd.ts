@@ -39,6 +39,16 @@ export function positiveVnd(a: Vnd): Vnd {
   return a > 0 ? a : ZERO_VND;
 }
 
+export function minVnd(a: Vnd, b: Vnd): Vnd {
+  return a < b ? a : b;
+}
+
+/** Months needed to pay `total` at `monthly` a month, the last one possibly smaller; null when never. */
+export function monthsToPay(total: Vnd, monthly: Vnd): number | null {
+  if (total <= 0) return 0;
+  return monthly > 0 ? Math.ceil(total / monthly) : null;
+}
+
 /** Share of `total` in whole percent for progress bars; null when there is nothing to compare to. */
 export function percentOfTotal(part: Vnd, total: Vnd): number | null {
   return total > 0 ? Math.round((part / total) * 100) : null;

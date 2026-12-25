@@ -42,6 +42,9 @@ export function BudgetGroup({ name, rows }: BudgetGroupProps): ReactElement {
               <p className="flex justify-between text-xs text-muted-foreground tabular-nums">
                 <span>
                   Chi {formatVnd(line.spent)} / {formatVnd(line.assigned)}
+                  {line.moved === 0
+                    ? null
+                    : ` · Chuyển ${line.moved > 0 ? "+" : ""}${formatVnd(line.moved)}`}
                 </span>
                 <span>{isOver ? "Vượt chi" : envelope.isFund ? "Số dư quỹ" : "Còn lại"}</span>
               </p>

@@ -141,6 +141,8 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 - A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, then it can be closed again.
 
+**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
+
 ### 3.6 Income: Gross → Net
 
 The user enters the income actually received. Gross and BHXH are not asked for (the nullable columns stay in the schema, unused). A Gross → Net calculator is an idea for Phase 4, with its own tests and a cited source for the rules.
