@@ -11,7 +11,8 @@ import {
   ZERO_VND,
 } from "../money";
 import type { EnvelopeMonth, MonthOverview } from "../month-close";
-import { leftAfterMonth, type Repayment } from "./repayment";
+import { addMonths } from "../time";
+import { isRunning, leftAfterMonth, type Repayment } from "./repayment";
 
 /** An envelope or fund below zero. */
 export type ShortItem = {
@@ -66,6 +67,40 @@ export function nextBudget(
     .filter((plan) => plan.payerId === envelopeId)
     .map((plan) => minVnd(plan.monthly, leftAfterMonth(plan)));
   return subVnd(contributions.get(envelopeId) ?? ZERO_VND, sumVnd(installments));
+}
+
+/**
+ * What every envelope has to spend next month. A month that is planned already counts what was moved
+ * in it, installments included; else what the database will take when it creates the month is taken
+ * off (`fn_pay_installments`).
+ */
+export function nextBudgets(
+  thisMonth: Pick<MonthOverview, "month" | "income" | "lines">,
+  nextMonth: Pick<MonthOverview, "lines"> | null,
+  plans: readonly Repayment[],
+  envelopes: readonly Envelope[],
+): Map<string, Vnd> {
+  if (nextMonth) {
+    return new Map(
+      nextMonth.lines.map((line) => [line.envelopeId, addVnd(line.assigned, line.moved)]),
+    );
+  }
+  const active = new Set(envelopes.filter((e) => !e.isArchived).map((e) => e.id));
+  const paying = plans.filter(
+    (plan) =>
+      isRunning(plan) &&
+      plan.firstMonth <= addMonths(thisMonth.month, 1) &&
+      active.has(plan.payerId) &&
+      active.has(plan.fundId),
+  );
+  return new Map(
+    [...nextContributions(thisMonth, null)].map(([id, contribution]) => {
+      const installments = paying
+        .filter((plan) => plan.payerId === id)
+        .map((plan) => minVnd(plan.monthly, subVnd(plan.total, plan.paid)));
+      return [id, subVnd(contribution, sumVnd(installments))];
+    }),
+  );
 }
 
 /**

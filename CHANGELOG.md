@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- When a month is closed, its overspending can be divided over several ways to cover it: borrow from a fund and pay it back monthly, lower next month's budget of an envelope, take it from a fund, or carry it into next month.
+
 ### Changed
 
 - Overspending can no longer be left as it is when a month is closed. It is taken from funds or carried into next month, and the month closes only when all of it is covered.

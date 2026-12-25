@@ -1,8 +1,11 @@
 export {
   type CloseMonthInput,
   CloseMonthSchema,
-  type OverspendOption,
-  OverspendOptionSchema,
+  type OverspendChoice,
+  OverspendChoiceSchema,
+  type OverspendPart,
+  OverspendPartSchema,
+  type OverspendPreset,
   type SurplusOption,
   SurplusOptionSchema,
 } from "./options";
@@ -13,11 +16,16 @@ export {
   MonthOverviewSchema,
 } from "./overview";
 export {
+  type BudgetCut,
   type FundChange,
   type FundState,
+  isReadyToClose,
+  type Loan,
   type MonthCloseInput,
   type MonthClosePlan,
   monthNet,
   planMonthClose,
+  presetOf,
+  presetParts,
   type RegularResult,
 } from "./plan-month-close";

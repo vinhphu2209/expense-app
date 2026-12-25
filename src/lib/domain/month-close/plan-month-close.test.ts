@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { sumVnd, toVnd } from "../money";
-import { type MonthCloseInput, planMonthClose } from ".";
+import {
+  isReadyToClose,
+  type MonthCloseInput,
+  type OverspendPart,
+  OverspendPartSchema,
+  type OverspendPreset,
+  planMonthClose,
+  presetOf,
+  presetParts,
+} from ".";
 
 const regular = (...lines: [assigned: number, spent: number][]) =>
   lines.map(([assigned, spent], i) => ({
@@ -26,7 +35,7 @@ const close = (input: Partial<MonthCloseInput>) =>
     funds: [fund("a", 500, 60), fund("b", 100, 40)],
     carriedIn: toVnd(0),
     surplus: "keep_pouring",
-    overspend: null,
+    overspend: [],
     ...input,
   });
 const changes = (plan: ReturnType<typeof planMonthClose>) => plan.funds.map((f) => f.change);
@@ -82,50 +91,139 @@ describe("planMonthClose: surplus", () => {
 });
 
 describe("planMonthClose: overspend", () => {
-  it("moves nothing and reports the gap while no option is chosen", () => {
-    const plan = close({ regular: overspent });
+  const cover = (...overspend: OverspendPart[]) => close({ regular: overspent, overspend });
+
+  it("moves nothing and reports the whole gap without parts", () => {
+    const plan = cover();
     expect(changes(plan)).toEqual([0, 0]);
     expect(plan).toMatchObject({ net: -200, uncovered: 200, carriedOut: 0 });
+    expect(isReadyToClose(plan)).toBe(false);
   });
 
-  it("next_month: carries the whole amount", () => {
-    const plan = close({ regular: overspent, overspend: { kind: "next_month" } });
-    expect(changes(plan)).toEqual([0, 0]);
-    expect(plan).toMatchObject({ uncovered: 0, carriedOut: 200 });
+  it("combines every way to cover, exactly", () => {
+    const plan = cover(
+      { kind: "fund", fundId: "a", amount: toVnd(50) },
+      { kind: "loan", fundId: "a", amount: toVnd(70), payerId: "r0", monthly: toVnd(30) },
+      { kind: "budget", envelopeId: "r0", amount: toVnd(40) },
+      { kind: "budget", envelopeId: "r0", amount: toVnd(10) },
+      { kind: "next_month", amount: toVnd(30) },
+    );
+    expect(plan.funds[0]).toMatchObject({ before: 500, change: -120, after: 380 });
+    expect(plan).toMatchObject({
+      uncovered: 0,
+      carriedOut: 30,
+      cuts: [{ envelopeId: "r0", amount: 50 }],
+      loans: [{ fundId: "a", amount: 70, payerId: "r0", monthly: 30 }],
+    });
+    expect(isReadyToClose(plan)).toBe(true);
   });
 
-  it("one_fund: takes from the chosen fund, even one without a pour percentage", () => {
-    const funds = [fund("a", 500, 100), fund("b", 300, 0)];
-    const plan = close({ regular: overspent, funds, overspend: { kind: "one_fund", fundId: "b" } });
-    expect(changes(plan)).toEqual([0, -200]);
-    expect(plan.uncovered).toBe(0);
+  it("is not ready while the parts cover too little or too much", () => {
+    expect(cover({ kind: "next_month", amount: toVnd(199) }).uncovered).toBe(1);
+    const tooMuch = cover({ kind: "next_month", amount: toVnd(201) });
+    expect(tooMuch.uncovered).toBe(-1);
+    expect(isReadyToClose(tooMuch)).toBe(false);
   });
 
-  it("one_fund: never takes more than the fund has", () => {
-    const plan = close({ regular: overspent, overspend: { kind: "one_fund", fundId: "b" } });
-    expect(changes(plan)).toEqual([0, -100]);
-    expect(plan.funds[1]?.after).toBe(0);
-    expect(plan.uncovered).toBe(100);
+  it("is not ready when a fund gives more than it has, over all its parts", () => {
+    const plan = cover(
+      { kind: "fund", fundId: "b", amount: toVnd(60) },
+      { kind: "loan", fundId: "b", amount: toVnd(60), payerId: "r0", monthly: toVnd(60) },
+      { kind: "next_month", amount: toVnd(80) },
+    );
+    expect(plan).toMatchObject({ uncovered: 0 });
+    expect(plan.funds[1]?.after).toBe(-20);
+    expect(isReadyToClose(plan)).toBe(false);
   });
 
-  it("split_funds: takes by percentage and lets other funds cover a short one", () => {
-    const funds = [fund("a", 500, 50), fund("b", 30, 50), fund("c", -50, 50)];
-    const plan = close({ regular: overspent, funds, overspend: { kind: "split_funds" } });
-    expect(changes(plan)).toEqual([-170, -30, 0]);
-    expect(plan.uncovered).toBe(0);
+  it("does not count a part for a fund that does not exist", () => {
+    expect(cover({ kind: "fund", fundId: "x", amount: toVnd(200) }).uncovered).toBe(200);
   });
 
-  it("never creates or loses money, whatever the option", () => {
-    const options = [
-      null,
-      { kind: "next_month" },
-      { kind: "split_funds" },
+  it("may close while another fund is below zero", () => {
+    const funds = [fund("a", 500, 60), fund("b", -100, 40)];
+    const overspend = [{ kind: "fund", fundId: "a", amount: toVnd(200) }] as const;
+    expect(isReadyToClose(close({ regular: overspent, funds, overspend }))).toBe(true);
+  });
+
+  it("ignores the parts when there is a surplus", () => {
+    const plan = close({ overspend: [{ kind: "next_month", amount: toVnd(5) }] });
+    expect(plan).toMatchObject({ net: 1_000, uncovered: 0, carriedOut: 0 });
+    expect(changes(plan)).toEqual([600, 400]);
+  });
+
+  it("never creates or loses money", () => {
+    const plan = cover(
+      { kind: "fund", fundId: "a", amount: toVnd(33) },
+      { kind: "budget", envelopeId: "r1", amount: toVnd(44) },
+      { kind: "next_month", amount: toVnd(55) },
+    );
+    const cuts = sumVnd(plan.cuts.map((cut) => cut.amount));
+    expect(sumVnd(changes(plan)) - plan.uncovered - plan.carriedOut - cuts).toBe(plan.net);
+  });
+});
+
+describe("presets", () => {
+  const funds = [fund("a", 500, 50), fund("b", 30, 50), fund("c", -50, 50)];
+  const missing = toVnd(200);
+
+  it("split_funds takes by percentage and lets other funds cover a short one", () => {
+    expect(presetParts({ kind: "split_funds" }, missing, funds)).toEqual([
+      { kind: "fund", fundId: "a", amount: 170 },
+      { kind: "fund", fundId: "b", amount: 30 },
+    ]);
+  });
+
+  it("one_fund never takes more than the fund has", () => {
+    expect(presetParts({ kind: "one_fund", fundId: "b" }, missing, funds)).toEqual([
+      { kind: "fund", fundId: "b", amount: 30 },
+    ]);
+    expect(presetParts({ kind: "one_fund", fundId: "c" }, missing, funds)).toEqual([]);
+  });
+
+  it("recognises what a preset filled in, so that it is remembered", () => {
+    const presets: OverspendPreset[] = [
       { kind: "one_fund", fundId: "a" },
-    ] as const;
-    for (const overspend of options) {
-      const plan = close({ regular: overspent, overspend });
-      const { net, uncovered, carriedOut, unassigned } = plan;
-      expect(sumVnd(changes(plan)) + unassigned - uncovered - carriedOut).toBe(net);
+      { kind: "split_funds" },
+      { kind: "next_month" },
+    ];
+    for (const preset of presets) {
+      const parts = presetParts(preset, missing, funds);
+      expect(presetOf(preset.kind, parts, missing, funds)).toEqual(preset);
     }
+  });
+
+  it("remembers the choice of the user when one fund takes the whole split", () => {
+    const only = [fund("a", 500, 50), fund("b", 0, 50)];
+    const parts = presetParts({ kind: "split_funds" }, missing, only);
+    expect(parts).toHaveLength(1);
+    expect(presetOf("split_funds", parts, missing, only)).toEqual({ kind: "split_funds" });
+    expect(presetOf("one_fund", parts, missing, only)).toEqual({ kind: "one_fund", fundId: "a" });
+  });
+
+  it("does not remember a combination, a loan or changed amounts", () => {
+    const loan = { kind: "loan", fundId: "a", amount: missing, payerId: "r0", monthly: missing };
+    expect(presetOf("one_fund", [loan as OverspendPart], missing, funds)).toBeNull();
+    const changed: OverspendPart[] = [
+      { kind: "fund", fundId: "a", amount: toVnd(180) },
+      { kind: "fund", fundId: "b", amount: toVnd(20) },
+    ];
+    expect(presetOf("split_funds", changed, missing, funds)).toBeNull();
+    expect(presetOf("split_funds", [], missing, funds)).toBeNull();
+    const next = presetParts({ kind: "next_month" }, missing, funds);
+    expect(presetOf("combined", next, missing, funds)).toBeNull();
+  });
+});
+
+describe("OverspendPartSchema", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const other = "22222222-2222-4222-8222-222222222222";
+  const loan = { kind: "loan", fundId: id, payerId: other, amount: 100, monthly: 40 };
+
+  it("refuses a fund that pays itself back and an installment above the loan", () => {
+    expect(OverspendPartSchema.safeParse(loan).success).toBe(true);
+    expect(OverspendPartSchema.safeParse({ ...loan, payerId: id }).success).toBe(false);
+    expect(OverspendPartSchema.safeParse({ ...loan, monthly: 101 }).success).toBe(false);
+    expect(OverspendPartSchema.safeParse({ kind: "next_month", amount: 0 }).success).toBe(false);
   });
 });
