@@ -43,23 +43,26 @@ test("a bill is split across two envelopes", async ({ signedInPage: page }) => {
   await expect(page.getByRole("button", { name: /Home.*-150\.000đ/ })).toBeVisible();
 });
 
-test("a retry after a lost answer saves the expense once", async ({ signedInPage: page }) => {
-  await page.goto("/?amount=30k");
-  await page.getByRole("button", { name: "Bills" }).click();
-  let isLost = false;
-  await page.route("**/*", async (route) => {
-    if (route.request().method() !== "POST" || isLost) return route.fallback();
-    isLost = true;
-    // The server saves the entry, but the phone never gets the answer.
-    await route.fetch();
-    return route.abort();
-  });
-  const save = page.getByRole("button", { name: "Lưu chi tiêu" });
-  await save.click();
-  await expect(page.getByText("Có lỗi xảy ra")).toBeVisible();
-  await save.click();
-  await expect(page.getByText("Đã lưu chi tiêu 30.000đ")).toBeVisible();
+test.describe("without the service worker", () => {
+  // Playwright cannot stop a request on a page that has one.
+  test.use({ serviceWorkers: "block" });
 
-  await page.goto("/transactions");
-  await expect(page.getByRole("button", { name: /-30\.000đ/ })).toHaveCount(1);
+  test("a retry after a lost answer saves the expense once", async ({ signedInPage: page }) => {
+    await page.goto("/?amount=30k");
+    await page.getByRole("button", { name: "Bills" }).click();
+    let isLost = false;
+    await page.route("**/*", async (route) => {
+      if (route.request().method() !== "POST" || isLost) return route.fallback();
+      isLost = true;
+      // The server saves the entry, but the phone never gets the answer.
+      await route.fetch();
+      return route.abort();
+    });
+    await page.getByRole("button", { name: "Lưu chi tiêu" }).click();
+    await expect(page.getByText("Đã giữ trên máy, chưa gửi")).toBeVisible();
+    await expect(page.getByText("Đã gửi 1 khoản đang chờ")).toBeVisible();
+
+    await page.goto("/transactions");
+    await expect(page.getByRole("button", { name: /-30\.000đ/ })).toHaveCount(1);
+  });
 });

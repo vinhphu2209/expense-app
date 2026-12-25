@@ -16,7 +16,7 @@ const TextParam = z.string().max(200).optional().catch(undefined);
 
 /** Accepts `?amount=45k&envelope=<id>&note=…` for iPhone Shortcuts (plan §5, S1). */
 export default async function HomePage({ searchParams }: PageProps<"/">): Promise<ReactElement> {
-  const { supabase } = await requireSession();
+  const { supabase, userId } = await requireSession();
   const [params, accounts, envelopes, suggestedEnvelopeIds, templates] = await Promise.all([
     searchParams,
     getAccounts(supabase),
@@ -26,6 +26,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">): Promis
   ]);
   return (
     <QuickAddScreen
+      userId={userId}
       accounts={accounts}
       envelopes={envelopes.filter((envelope) => !envelope.isArchived)}
       suggestedEnvelopeIds={suggestedEnvelopeIds}

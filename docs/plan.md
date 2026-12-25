@@ -47,7 +47,7 @@ Summary only. The full records (context, options, consequences) are ADR-0002 …
 
 - **Framework:** Next.js (App Router, latest stable) + TypeScript `strict`
 - **UI:** Tailwind CSS + shadcn/ui; mobile-first, designed for iPhone viewport 390×844 first
-- **PWA:** web app manifest + service worker (Serwist or equivalent): installable to iPhone Home Screen, standalone display, offline queue for Quick-add
+- **PWA:** web app manifest + service worker ([ADR-0024](adr/0024-offline-entries-in-local-storage.md)): installable to iPhone Home Screen, standalone display, offline queue for Quick-add
 - **DB/Auth:** Supabase (Postgres, Row Level Security, Supabase Auth — email and password ([ADR-0020](adr/0020-email-and-password-sign-in.md)); session must persist in the installed PWA)
 - **Validation:** Zod (shared by forms and API)
 - **Data fetching:** Server Actions / Route Handlers; TanStack Query if client caching is needed

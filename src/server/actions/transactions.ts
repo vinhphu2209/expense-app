@@ -38,11 +38,14 @@ const UNIQUE_VIOLATION = "23505";
  */
 export async function createTransaction(
   input: CreateTransactionInput,
+  expectedUserId?: string,
 ): Promise<ActionResult<{ id: string; alerts: EnvelopeState[] }>> {
   const parsed = CreateTransactionSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const session = await getSession();
-  if (session === null) return fail("unauthenticated");
+  if (session === null || isSomebodyElse(session.userId, expectedUserId)) {
+    return fail("unauthenticated");
+  }
 
   const { clientId, source, fields } = parsed.data;
   const row = toRow(fields);
@@ -80,11 +83,14 @@ export async function createTransaction(
  */
 export async function createSplit(
   input: SplitBillInput,
+  expectedUserId?: string,
 ): Promise<ActionResult<{ alerts: EnvelopeState[] }>> {
   const parsed = SplitBillSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const session = await getSession();
-  if (session === null) return fail("unauthenticated");
+  if (session === null || isSomebodyElse(session.userId, expectedUserId)) {
+    return fail("unauthenticated");
+  }
   const { supabase } = session;
 
   const { splitId, parts, ...shared } = parsed.data;
@@ -113,6 +119,11 @@ export async function createSplit(
   }
   revalidatePath("/", "layout");
   return { ok: true, data: { alerts: await alertsAfter(supabase, rows) } };
+}
+
+/** An entry that waited on the phone belongs to the user who made it (ADR-0024). */
+function isSomebodyElse(userId: string, expectedUserId: string | undefined): boolean {
+  return expectedUserId !== undefined && expectedUserId !== userId;
 }
 
 /** The entry is saved already, so a failed lookup only means that no alert is shown. */

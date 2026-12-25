@@ -10,10 +10,12 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactElement } from "react";
+import { type ReactElement, Suspense } from "react";
 
+import { UnsentWarning } from "@/components/offline/unsent-warning";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/server/actions/auth";
+import { requireSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Thêm" };
 
@@ -69,11 +71,24 @@ export default function MorePage(): ReactElement {
           </li>
         ))}
       </ul>
+      <Suspense fallback={null}>
+        <SignOutWarning />
+      </Suspense>
       <form action={signOut}>
         <Button type="submit" variant="outline" className="h-12 w-full text-base">
           Đăng xuất
         </Button>
       </form>
     </div>
+  );
+}
+
+async function SignOutWarning(): Promise<ReactElement> {
+  const { userId } = await requireSession();
+  return (
+    <UnsentWarning
+      userId={userId}
+      advice="Nếu đăng xuất, chúng nằm lại trên máy tới khi bạn đăng nhập lại."
+    />
   );
 }
