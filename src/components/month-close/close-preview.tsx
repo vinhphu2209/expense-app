@@ -44,8 +44,8 @@ export function ClosePreview({ plan, envelopes }: ClosePreviewProps): ReactEleme
       </ul>
       {plan.uncovered > 0 ? (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm">
-          Còn {formatVnd(plan.uncovered)} chưa được bù: số dư các quỹ cao hơn tiền thật đúng bằng số
-          này.
+          Còn thiếu {formatVnd(plan.uncovered)} nên chưa đóng tháng được. Bạn chọn quỹ khác, hoặc
+          chuyển sang tháng sau.
         </p>
       ) : null}
       {plan.carriedOut > 0 ? (

@@ -149,13 +149,20 @@ export async function getCloseDefaults(supabase: SessionClient): Promise<CloseDe
       .select("close_surplus, close_overspend, close_overspend_fund_id"),
   );
   const row = rows[0];
-  const kind = row?.close_overspend ?? null;
-  const fundId = row?.close_overspend_fund_id ?? null;
   return {
     surplus: row?.close_surplus ?? "keep_pouring",
-    overspend:
-      kind === "one_fund" ? (fundId ? { kind, fundId } : null) : kind === null ? null : { kind },
+    overspend: toOverspend(row?.close_overspend ?? null, row?.close_overspend_fund_id ?? null),
   };
+}
+
+/** `leave` can still be stored from before ADR-0025: then the user chooses again. */
+function toOverspend(
+  kind: OverspendOption["kind"] | "leave" | null,
+  fundId: string | null,
+): OverspendOption | null {
+  if (kind === null || kind === "leave") return null;
+  if (kind !== "one_fund") return { kind };
+  return fundId ? { kind, fundId } : null;
 }
 
 /**

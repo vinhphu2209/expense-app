@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Changed
+
+- Overspending can no longer be left as it is when a month is closed. It is taken from funds or carried into next month, and the month closes only when all of it is covered.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

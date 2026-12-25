@@ -47,11 +47,5 @@ export function overspendOptions(
       title: "Chuyển sang tháng sau",
       description: "Trừ vào kết quả của tháng sau.",
     },
-    {
-      key: "leave",
-      value: { kind: "leave" },
-      title: "Để nguyên",
-      description: "Không trừ ở đâu. Số dư quỹ sẽ cao hơn tiền thật.",
-    },
   ];
 }

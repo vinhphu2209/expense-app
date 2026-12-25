@@ -22,11 +22,11 @@ create function pg_temp.start(p_n integer, p_payer text, p_fund text, p_covered 
   $$ select public.fn_start_repayment(pg_temp.plan_id(p_n), '2026-10-01', pg_temp.env(p_payer), pg_temp.env(p_fund), pg_temp.env(p_covered), p_total, p_monthly) $$;
 create function pg_temp.paid(p_n integer) returns bigint language sql as
   $$ select paid from public.fn_repayments('2026-10-01') where id = pg_temp.plan_id(p_n) $$;
--- Closes a month whose net is left as it is.
+-- Closes a month that ends at exactly zero, which needs no choice.
 create function pg_temp.close(p_month date) returns void language sql as
   $$ select public.fn_close_month(p_month, public.fn_month_net(p_month),
        (select jsonb_agg(jsonb_build_object('envelope_id', envelope_id, 'before', balance, 'change', 0)) from public.fn_fund_balances(p_month)),
-       greatest(public.fn_month_net(p_month), 0), greatest(-public.fn_month_net(p_month), 0), 0, 'keep_pouring', 'leave', null) $$;
+       greatest(public.fn_month_net(p_month), 0), 0, 0, 'keep_pouring', null, null) $$;
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.fn_initialize_user();

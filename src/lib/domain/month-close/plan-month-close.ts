@@ -27,7 +27,8 @@ export type MonthCloseInput = {
   /** Overspend that the previous month pushed into this one (zero or more). */
   carriedIn: Vnd;
   surplus: SurplusOption;
-  overspend: OverspendOption;
+  /** Null: the user has not chosen yet, so all overspend is uncovered. */
+  overspend: OverspendOption | null;
 };
 
 export type FundChange = { envelopeId: string; before: Vnd; change: Vnd; after: Vnd };
@@ -38,7 +39,7 @@ export type MonthClosePlan = {
   funds: FundChange[];
   /** Surplus that no fund could take. */
   unassigned: Vnd;
-  /** Overspend not taken from anywhere: fund balances exceed real money by this much. */
+  /** Overspend that the option cannot cover. The month cannot be closed while there is any. */
   uncovered: Vnd;
   /** Overspend to subtract from next month's net. */
   carriedOut: Vnd;
@@ -84,9 +85,8 @@ export function planMonthClose(input: MonthCloseInput): MonthClosePlan {
   }
 
   const missing = negateVnd(net);
+  if (overspend === null) return result(new Map(), { uncovered: missing });
   switch (overspend.kind) {
-    case "leave":
-      return result(new Map(), { uncovered: missing });
     case "next_month":
       return result(new Map(), { carriedOut: missing });
     case "one_fund":

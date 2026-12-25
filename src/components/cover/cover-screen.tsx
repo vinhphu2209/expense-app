@@ -60,12 +60,12 @@ export type CoverScreenProps = {
 
 function ifLeftAlone({ envelope }: ShortItem, monthsToRefill: number | null): string {
   if (!envelope.isFund) {
-    return "Nếu để nguyên: khi đóng tháng, phần này được bù bằng các khoản chi thường còn dư trước. Muốn trả dần thì bù từ một quỹ, rồi bấm Trả dần ở mục Đã bù.";
+    return "Nếu chưa bù: khi đóng tháng, các khoản chi thường còn dư sẽ bù trước, vẫn thiếu thì bạn chọn cách bù. Muốn trả dần thì bù từ một quỹ, rồi bấm Trả dần ở mục Đã bù.";
   }
   if (envelope.isArchived) return "Quỹ này đã lưu trữ nên không được góp thêm nữa.";
   return monthsToRefill === null
-    ? "Nếu để nguyên: tiền vào quỹ hằng tháng không đủ bù, chỉ hết âm nhờ tiền dư khi đóng tháng."
-    : `Nếu để nguyên: tiền vào quỹ hằng tháng sẽ bù hết sau khoảng ${monthsToRefill} tháng, nhanh hơn nếu cuối tháng còn dư.`;
+    ? "Nếu chưa bù: tiền vào quỹ hằng tháng không đủ bù, chỉ hết âm nhờ tiền dư khi đóng tháng."
+    : `Nếu chưa bù: tiền vào quỹ hằng tháng sẽ bù hết sau khoảng ${monthsToRefill} tháng, nhanh hơn nếu cuối tháng còn dư.`;
 }
 
 export function CoverScreen({

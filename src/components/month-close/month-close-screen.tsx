@@ -72,9 +72,7 @@ export function MonthCloseScreen({
   const net = monthNet(numbers.regular, numbers.carriedIn);
   const isOver = net < 0;
   const needsChoice = isOver && overspend === null;
-  const plan = needsChoice
-    ? null
-    : planMonthClose({ ...numbers, surplus, overspend: overspend ?? { kind: "leave" } });
+  const plan = needsChoice ? null : planMonthClose({ ...numbers, surplus, overspend });
 
   return (
     <div className="flex flex-col gap-6 px-4 py-4">
@@ -142,7 +140,7 @@ export function MonthCloseScreen({
 
       <Button
         className="h-12 text-base"
-        disabled={plan === null || isPending}
+        disabled={plan === null || plan.uncovered > 0 || isPending}
         onClick={() => {
           setIsConfirming(true);
         }}
