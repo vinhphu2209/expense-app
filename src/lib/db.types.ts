@@ -408,7 +408,7 @@ isOneToOne: false
                   ]
                 },"v_month_summary": {
                   Row: {
-                    "assigned": number | null,"carried_in": number,"closed_at": string | null,"income_planned": number,"month": string,"spent": number | null,"user_id": string
+                    "assigned": number,"carried_in": number,"closed_at": string | null,"income_planned": number,"month": string,"spent": number,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
