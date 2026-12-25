@@ -59,6 +59,19 @@ export function digitsFromVnd(amount: Vnd | undefined): string {
   return digits.length > MAX_AMOUNT_DIGITS ? "" : digits;
 }
 
+/**
+ * Amount after choosing a template. One without an amount keeps what the user typed, but not what
+ * an earlier template filled in: that would save the wrong amount.
+ */
+export function digitsAfterTemplate(
+  current: string,
+  filledIn: string | null,
+  amount: Vnd | null,
+): string {
+  if (amount !== null) return digitsFromVnd(amount);
+  return current === filledIn ? "" : current;
+}
+
 export function parseDigitAmount(digits: string): Vnd | null {
   if (digits === "") return null;
   return parseVnd(digits);

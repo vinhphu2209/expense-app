@@ -27,6 +27,7 @@ import {
   type Envelope,
   type EnvelopeState,
   localDayOf,
+  type QuickTemplate,
   type SplitBillInput,
   SplitBillSchema,
   type SplitPart,
@@ -45,6 +46,7 @@ import {
   appendTripleZero,
   buildOccurredAt,
   buildQuickAddFields,
+  digitsAfterTemplate,
   digitsFromVnd,
   findDefaultAccountId,
   formatDigitDisplay,
@@ -58,6 +60,7 @@ import {
   type SaveAttempt,
 } from "./quick-add-logic";
 import { SplitDrawer } from "./split-drawer";
+import { TemplateStrip } from "./template-strip";
 
 export type QuickAddPrefill = {
   amount?: Vnd | undefined;
@@ -69,6 +72,7 @@ export type QuickAddScreenProps = {
   accounts: Account[];
   envelopes: Envelope[];
   suggestedEnvelopeIds: string[];
+  templates: QuickTemplate[];
   prefill?: QuickAddPrefill | undefined;
   onSave: (
     input: CreateTransactionInput,
@@ -100,6 +104,7 @@ export function QuickAddScreen({
   accounts,
   envelopes,
   suggestedEnvelopeIds,
+  templates,
   prefill,
   onSave,
   onSaveSplit,
@@ -114,6 +119,8 @@ export function QuickAddScreen({
 
   const [txnType, setTxnType] = useState<QuickAddType>("expense");
   const [digits, setDigits] = useState<string>(() => digitsFromVnd(prefill?.amount));
+  /** Amount that a template filled in, as opposed to one that was typed. */
+  const [templateDigits, setTemplateDigits] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(initialAccountId);
   const [toAccountId, setToAccountId] = useState<string | null>(() =>
     resolveTransferTarget(accounts, initialAccountId, null),
@@ -179,6 +186,10 @@ export function QuickAddScreen({
       ? envelopeId
       : null;
 
+  const usableTemplates = templates.filter((template) =>
+    envelopes.some((envelope) => envelope.id === template.envelopeId),
+  );
+
   const selectedAccount = accounts.find((account) => account.id === effectiveAccountId) ?? null;
   const selectedToAccount = accounts.find((account) => account.id === effectiveToAccountId) ?? null;
   const parsedAmount = parseDigitAmount(digits);
@@ -207,6 +218,15 @@ export function QuickAddScreen({
     if (nextAccountId === effectiveToAccountId) {
       setToAccountId(resolveTransferTarget(accounts, nextAccountId, previousAccountId));
     }
+  }
+
+  /** Only fills in the entry: the user still checks it and presses Save. */
+  function handleSelectTemplate(template: QuickTemplate): void {
+    setDigits(digitsAfterTemplate(digits, templateDigits, template.amount));
+    setTemplateDigits(template.amount === null ? null : digitsFromVnd(template.amount));
+    setEnvelopeId(template.envelopeId);
+    setAccountId(template.accountId);
+    setNote(template.label);
   }
 
   function handleOpenDateDrawer(): void {
@@ -448,8 +468,18 @@ export function QuickAddScreen({
         </div>
       )}
 
+      {txnType === "expense" && usableTemplates.length > 0 && (
+        <TemplateStrip
+          templates={usableTemplates}
+          disabled={isSaving}
+          onSelect={handleSelectTemplate}
+        />
+      )}
+
       {txnType === "expense" && (
         <EnvelopeChips
+          // One row less, so that the Save button stays on screen below the templates.
+          limit={usableTemplates.length > 0 ? 4 : 6}
           envelopes={envelopes}
           suggestedEnvelopeIds={suggestedEnvelopeIds}
           selectedId={effectiveEnvelopeId}

@@ -9,5 +9,6 @@ export * from "./errors";
 export * from "./money";
 export * from "./month-close";
 export * from "./result";
+export * from "./templates";
 export * from "./time";
 export * from "./transactions";

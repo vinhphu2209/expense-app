@@ -8,6 +8,7 @@ import {
   appendTripleZero,
   buildOccurredAt,
   buildQuickAddFields,
+  digitsAfterTemplate,
   digitsFromVnd,
   findDefaultAccountId,
   formatDigitDisplay,
@@ -307,5 +308,17 @@ describe("alertText", () => {
       "Food đã dùng hết ngân sách",
     );
     expect(alertText("Food", { kind: "over", by: toVnd(20_000) })).toBe("Food đang âm 20.000đ");
+  });
+});
+
+describe("digitsAfterTemplate", () => {
+  it("fills in the amount of the template", () => {
+    expect(digitsAfterTemplate("900", null, toVnd(25_000))).toBe("25000");
+  });
+
+  it("keeps a typed amount but not one from an earlier template", () => {
+    expect(digitsAfterTemplate("5000", null, null)).toBe("5000");
+    expect(digitsAfterTemplate("25000", "25000", null)).toBe("");
+    expect(digitsAfterTemplate("30000", "25000", null)).toBe("30000");
   });
 });

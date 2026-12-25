@@ -2,13 +2,13 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(26);
+select plan(27);
 
 select tables_are(
   'public',
   array[
     'accounts', 'audit_log', 'budget_lines', 'budget_months', 'envelope_aliases',
-    'envelope_groups', 'envelope_movements', 'envelopes', 'recurring_bills', 'repayments', 'settings',
+    'envelope_groups', 'envelope_movements', 'envelopes', 'quick_templates', 'recurring_bills', 'repayments', 'settings',
     'transactions'
   ],
   'public has exactly the expected tables (a new table must be added here with RLS tests)'
@@ -48,6 +48,9 @@ select policies_are('public', 'recurring_bills', array[
   'recurring_bills: select own rows', 'recurring_bills: insert own rows', 'recurring_bills: update own rows']);
 select policies_are('public', 'repayments', array[
   'repayments: select own rows', 'repayments: insert own rows', 'repayments: update own rows']);
+select policies_are('public', 'quick_templates', array[
+  'quick_templates: select own rows', 'quick_templates: insert own rows',
+  'quick_templates: update own rows', 'quick_templates: delete own rows']);
 select policies_are('public', 'audit_log', array['audit_log: select own rows']);
 
 -- Every policy applies only to authenticated users and only to their own rows.
@@ -153,7 +156,7 @@ select is(
            or (table_name = 'envelope_movements' and privilege_type = 'UPDATE'))),
   array[
     'accounts:DELETE', 'budget_lines:DELETE', 'envelope_aliases:DELETE',
-    'envelope_groups:DELETE', 'envelopes:DELETE'
+    'envelope_groups:DELETE', 'envelopes:DELETE', 'quick_templates:DELETE'
   ]::text[],
   'clients may delete only configuration rows; history tables are protected by privileges'
 );
@@ -180,6 +183,7 @@ select is(
     'envelopes.ck_envelopes_description_length', 'envelopes.ck_envelopes_name_length',
     'envelopes.ck_envelopes_pour_only_for_funds', 'envelopes.ck_envelopes_pour_pct_range',
     'envelopes.ck_envelopes_target_only_for_funds',
+    'quick_templates.ck_quick_templates_amount_positive', 'quick_templates.ck_quick_templates_label_length',
     'recurring_bills.ck_recurring_bills_distinct_accounts', 'recurring_bills.ck_recurring_bills_due_day_range',
     'recurring_bills.ck_recurring_bills_expected_amount_positive',
     'recurring_bills.ck_recurring_bills_expense_or_transfer', 'recurring_bills.ck_recurring_bills_months',

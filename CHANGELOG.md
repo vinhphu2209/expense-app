@@ -9,6 +9,7 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 ### Added
 
 - An alert after saving an expense when its envelope is nearly used up or below zero. The threshold (80% by default) can be changed in the new settings page.
+- Templates for expenses entered often: one tap on the Quick-add screen fills in the amount, envelope, account and note.
 - Split one bill across several envelopes from the Quick-add screen.
 
 ## [0.2.0] - 2026-12-25
