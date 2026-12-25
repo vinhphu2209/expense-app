@@ -106,8 +106,9 @@ select is(
       and (has_function_privilege('anon', p.oid, 'execute')
            or has_function_privilege('authenticated', p.oid, 'execute'))),
   array[
-    'fn_assert_month_open', 'fn_close_month', 'fn_create_month', 'fn_fund_balances', 'fn_initialize_user', 'fn_month_net',
-    'fn_reopen_month', 'fn_save_budget'
+    'fn_assert_month_open', 'fn_close_month', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
+    'fn_fund_balances', 'fn_initialize_user',
+    'fn_month_net', 'fn_reopen_month', 'fn_save_budget', 'fn_undo_cover'
   ]::text[],
   'clients can execute exactly the functions granted to them'
 );

@@ -339,8 +339,16 @@ isOneToOne: false
 "fn_close_month":
 { Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
                            },
+"fn_cover_envelope":
+{ Args: { "p_envelope_id": string,"p_month": string,"p_short": number,"p_sources": Json }; Returns: undefined
+                           },
 "fn_create_month":
 { Args: { "p_month": string }; Returns: undefined
+                           },
+"fn_fund_available":
+{ Args: { "p_month": string }; Returns: {
+              "available": number,"envelope_id": string
+            }[]
                            },
 "fn_fund_balances":
 { Args: { "p_month": string }; Returns: {
@@ -358,6 +366,9 @@ isOneToOne: false
                            },
 "fn_save_budget":
 { Args: { "p_income": number,"p_lines": Json,"p_month": string }; Returns: undefined
+                           },
+"fn_undo_cover":
+{ Args: { "p_amount": number,"p_from_envelope_id": string,"p_month": string,"p_to_envelope_id": string }; Returns: undefined
                            }
           }
           Enums: {

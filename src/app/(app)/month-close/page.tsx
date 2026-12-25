@@ -5,7 +5,7 @@ import { MonthCloseScreen } from "@/components/month-close/month-close-screen";
 import { ReopenButton } from "@/components/month-close/reopen-button";
 import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
-import { addMonths, monthKeyOf, monthRange } from "@/lib/domain";
+import { addMonths, listShortItems, monthKeyOf, monthRange } from "@/lib/domain";
 import { closeMonth, reopenMonth } from "@/server/actions/budget";
 import {
   countPending,
@@ -42,6 +42,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           key={month}
           month={month}
           isCurrentMonth={month === current}
+          shortCount={listShortItems(overview.lines, envelopes).length}
           numbers={toCloseInput(overview, envelopes)}
           envelopes={envelopes}
           defaults={defaults}

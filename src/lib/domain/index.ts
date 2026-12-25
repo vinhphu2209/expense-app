@@ -2,6 +2,7 @@
 export * from "./auth";
 export * from "./bills";
 export * from "./budget";
+export * from "./cover";
 export * from "./envelopes";
 export * from "./errors";
 export * from "./money";

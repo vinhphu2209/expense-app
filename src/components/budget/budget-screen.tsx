@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
+import { CoverLink } from "@/components/cover/cover-link";
 import { MonthNav } from "@/components/shared/month-nav";
 import { Button } from "@/components/ui/button";
 import type { ActionResult, Envelope, MonthOverview, SaveBudgetInput } from "@/lib/domain";
@@ -13,11 +14,18 @@ import { BudgetSummary } from "./budget-summary";
 
 export type BudgetScreenProps = {
   overview: MonthOverview;
+  /** Envelopes and funds below zero that can be covered now. */
+  shortCount: number;
   envelopes: Envelope[];
   onSave: (input: SaveBudgetInput) => Promise<ActionResult>;
 };
 
-export function BudgetScreen({ overview, envelopes, onSave }: BudgetScreenProps): ReactElement {
+export function BudgetScreen({
+  overview,
+  shortCount,
+  envelopes,
+  onSave,
+}: BudgetScreenProps): ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   if (isEditing) {
     return (
@@ -44,6 +52,7 @@ export function BudgetScreen({ overview, envelopes, onSave }: BudgetScreenProps)
     <div className="flex flex-col gap-5 px-4 py-4">
       <MonthNav month={overview.month} path="/budget" />
       <BudgetSummary overview={overview} envelopes={envelopes} />
+      <CoverLink count={shortCount} />
       {overview.isClosed ? (
         <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
           Tháng này đã đóng nên không sửa được ngân sách.

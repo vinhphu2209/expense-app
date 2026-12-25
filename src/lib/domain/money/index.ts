@@ -4,6 +4,8 @@ export { parseVnd } from "./parse-vnd";
 export { pctOfVnd, PctSchema, sumPct } from "./pct";
 export {
   addVnd,
+  minVnd,
+  monthsToPay,
   negateVnd,
   percentOfTotal,
   positiveVnd,
