@@ -41,7 +41,9 @@ create policy "api_tokens: insert own rows" on public.api_tokens
   for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "api_tokens: update own rows" on public.api_tokens
   for update to authenticated
-  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+  using ((select auth.uid()) = user_id)
+  -- A revoked token never works again.
+  with check ((select auth.uid()) = user_id and revoked_at is not null);
 
 -- Owner of a valid token. SECURITY DEFINER because the caller has no session; the token replaces
 -- the auth.uid() check. Not executable by clients.
@@ -101,7 +103,9 @@ declare
   v_account uuid;
   v_saved public.transactions;
 begin
-  if p_client_id is null then
+  -- Checked here, because a constraint error would show the whole row to the caller.
+  if p_client_id is null or p_amount is null or p_amount not between 1 and 9007199254740991
+     or length(p_note) > 200 or length(p_envelope) > 200 then
     raise exception 'invalid_input';
   end if;
 
@@ -117,11 +121,11 @@ begin
   -- An unknown account is an error: the money would silently leave the wrong one.
   select a.id into v_account from public.accounts a
    where a.user_id = v_user and a.archived_at is null
-     and (p_account is null or lower(a.name) = lower(btrim(p_account)))
+     and case when p_account is null then a.is_default else lower(a.name) = lower(btrim(p_account)) end
    order by a.is_default desc, a.created_at, a.id
    limit 1;
   if v_account is null then
-    raise exception 'invalid_input';
+    raise exception 'not_found';
   end if;
 
   insert into public.transactions

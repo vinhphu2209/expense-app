@@ -8,6 +8,7 @@ const MIN_INGEST_AMOUNT = 1_000;
 
 const optionalName = z
   .string()
+  .normalize("NFC")
   .trim()
   .max(60)
   .nullish()
@@ -31,8 +32,9 @@ export const IngestExpenseSchema = z.object({
   /** Name; the default account when missing. */
   account: optionalName,
   note: transactionBase.note.optional().transform((note) => note ?? null),
+  /** The limits only catch a wrong date format of a Shortcut. */
   occurredAt: z
-    .union([z.literal(""), transactionBase.occurredAt])
+    .union([z.literal(""), transactionBase.occurredAt.regex(/^20[2-9]\d-/)])
     .nullish()
     .transform((value) => value || null),
 });

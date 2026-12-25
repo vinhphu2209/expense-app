@@ -80,11 +80,11 @@ export function isPendingExpense(transaction: TransactionView): boolean {
   return transaction.type === "expense" && transaction.envelopeId === null;
 }
 
-/** Sums spending across expense transactions only; income and transfers are excluded. */
+/** Sums spending like the budget does: no income, no transfers and no expense that is pending. */
 export function sumExpenseTransactions(transactions: readonly TransactionView[]): Vnd {
   const expenseAmounts: Vnd[] = [];
   for (const transaction of transactions) {
-    if (transaction.type === "expense") {
+    if (transaction.type === "expense" && !isPendingExpense(transaction)) {
       expenseAmounts.push(transaction.amount);
     }
   }

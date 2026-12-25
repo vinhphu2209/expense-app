@@ -2,7 +2,7 @@
 -- privileges and check constraints, so a missing, extra or over-permissive one fails CI.
 begin;
 
-select plan(28);
+select plan(29);
 
 select tables_are(
   'public',
@@ -63,8 +63,13 @@ select is(
       and (roles <> '{authenticated}'::name[]
            or coalesce(qual, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)'
            or coalesce(with_check, '(( SELECT auth.uid() AS uid) = user_id)') <> '(( SELECT auth.uid() AS uid) = user_id)')),
-  array['envelope_movements / envelope_movements: insert own rows']::text[],
-  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason)'
+  array['api_tokens / api_tokens: update own rows', 'envelope_movements / envelope_movements: insert own rows']::text[],
+  'every policy is "to authenticated" with exactly (select auth.uid()) = user_id (movements also limit the reason, tokens can only be revoked)'
+);
+select is(
+  (select with_check from pg_policies where policyname = 'api_tokens: update own rows'),
+  '((( SELECT auth.uid() AS uid) = user_id) AND (revoked_at IS NOT NULL))',
+  'a token can only be revoked, by its owner'
 );
 select is(
   (select with_check from pg_policies where policyname = 'envelope_movements: insert own rows'),

@@ -18,6 +18,7 @@ import {
   groupEnvelopesForPicker,
   groupTransactionsByDay,
   hasActiveFilters,
+  isPendingExpense,
   resolveEditTransferTarget,
   sumExpenseTransactions,
   transactionDayOf,
@@ -139,6 +140,12 @@ describe("groupTransactionsByDay", () => {
       ["2026-12-24", toVnd(70_000)],
     ]);
     expect(sumExpenseTransactions(transactions)).toBe(toVnd(100_000));
+  });
+
+  it("leaves out an expense that still needs an envelope, like the budget", () => {
+    const pending = makeTx({ id: "t2", amount: toVnd(45_000), envelopeId: null });
+    expect(isPendingExpense(pending)).toBe(true);
+    expect(sumExpenseTransactions([makeTx({ id: "t1" }), pending])).toBe(toVnd(50_000));
   });
 
   it("reports zero spending for a day that only has income or transfers", () => {

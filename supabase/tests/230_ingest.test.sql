@@ -1,7 +1,7 @@
 -- Tokens and the ingest functions (#42, ADR-0023).
 begin;
 
-select plan(27);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -48,6 +48,12 @@ select throws_ok(
 );
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 insert into public.api_tokens (label, token_hash) values ('B phone', encode(sha256('token-b'), 'hex'));
+update public.api_tokens set revoked_at = now() where label = 'iPhone';
+select throws_ok(
+  $$ insert into public.api_tokens (user_id, label, token_hash)
+       values ('11111111-1111-1111-1111-111111111111', 'x', repeat('c', 64)) $$,
+  '42501', null, 'B cannot create a token for A'
+);
 select results_eq($$ select label from public.api_tokens $$, $$ values ('B phone') $$, 'B sees only own tokens');
 
 reset role;
@@ -82,11 +88,11 @@ select results_eq(
 );
 select throws_ok(
   $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000004', 10000, null, 'Food', 'B bank', null) $$,
-  'P0001', 'invalid_input', 'an unknown account, also one of B, is refused'
+  'P0001', 'not_found', 'an unknown account, also one of B, is refused'
 );
-select throws_like(
+select throws_ok(
   $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000004', 0, null, 'Food', null, null) $$,
-  '%ck_transactions_amount_positive%', 'an amount is positive'
+  'P0001', 'invalid_input', 'an amount is positive'
 );
 select throws_ok(
   $$ select * from public.fn_ingest_expense('token-a', null, 10000, null, 'Food', null, null) $$,
@@ -106,7 +112,60 @@ select is_empty(
   'nothing was written for B'
 );
 select isnt(
-  (select last_used_at from public.api_tokens where label = 'iPhone'), null, 'the last use is remembered'
+  (select last_used_at from public.api_tokens
+    where label = 'iPhone' and user_id = '11111111-1111-1111-1111-111111111111'), null, 'the last use is remembered'
+);
+
+select is(
+  (select revoked_at from public.api_tokens
+    where label = 'iPhone' and user_id = '11111111-1111-1111-1111-111111111111'),
+  null, 'B could not revoke the token of A'
+);
+select results_eq(
+  $$ select spent::bigint from public.v_envelope_month
+      where user_id = '11111111-1111-1111-1111-111111111111' and spent <> 0 $$,
+  $$ values (45000::bigint) $$, 'pending expenses are in no budget'
+);
+
+-- What the user changes in the app survives a retry of the Shortcut.
+update public.transactions set envelope_id = 'a0000000-0000-0000-0000-000000000003', status = 'confirmed',
+    account_id = 'a0000000-0000-0000-0000-000000000001'
+ where client_id = 'c0000000-0000-0000-0000-000000000002';
+update public.transactions set deleted_at = now() where client_id = 'c0000000-0000-0000-0000-000000000003';
+set local role anon;
+select results_eq(
+  $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000002', 20000, null, 'B secret', 'cash', null) $$,
+  $$ values (20000::bigint, 'Food & Groceries', 'MoMo') $$, 'a retry returns what the user chose'
+);
+select throws_ok(
+  $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000003', 10000, null, 'Old', null, 'x') $$,
+  'P0001', 'already_saved', 'a retry does not bring back a deleted expense'
+);
+
+-- Without a default account the money must not silently leave another one.
+reset role;
+update public.accounts set archived_at = now() where id = 'a0000000-0000-0000-0000-000000000001';
+set local role anon;
+select throws_ok(
+  $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000006', 10000, null, 'Food', null, null) $$,
+  'P0001', 'not_found', 'an archived default account is not replaced by another one'
+);
+reset role;
+update public.accounts set archived_at = null where id = 'a0000000-0000-0000-0000-000000000001';
+
+-- Months are in Vietnam time, also right before and after midnight.
+set local role anon;
+select lives_ok(
+  $$ select public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000007', 11000, '2027-01-31T16:30:00Z', 'Food', null, null),
+            public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000008', 22000, '2027-01-31T17:30:00Z', 'Food', null, null) $$,
+  'expenses around the end of a month are saved'
+);
+reset role;
+select results_eq(
+  $$ select month, spent::bigint from public.v_envelope_month
+      where user_id = '11111111-1111-1111-1111-111111111111' and month > '2027-01-01'::date - 1 order by month $$,
+  $$ values ('2027-01-01'::date, 11000::bigint), ('2027-02-01'::date, 22000::bigint) $$,
+  '23:30 is in the old month and 00:30 in the new one'
 );
 
 -- A closed month is frozen for the ingest too.
@@ -118,11 +177,19 @@ select throws_ok(
        '2026-11-10T12:00:00+07:00', 'Food', null, null) $$,
   'P0001', 'month_already_closed', 'no expense goes into a closed month'
 );
+select throws_ok(
+  $$ select * from public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000005', 10000,
+       '2026-10-10T12:00:00+07:00', 'Food', null, null) $$,
+  'P0001', 'month_already_closed', 'nor into a month before it'
+);
 
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
 update public.api_tokens set revoked_at = now();
+select throws_ok(
+  $$ update public.api_tokens set revoked_at = null $$, '42501', null, 'a revoked token stays revoked'
+);
 reset role;
 set local role anon;
 select throws_ok('lunch', 'P0001', 'unauthenticated', 'a revoked token is refused');

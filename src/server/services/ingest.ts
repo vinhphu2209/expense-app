@@ -14,13 +14,15 @@ type AnonClient = SupabaseClient<Database>;
 /** HTTP answer. The Shortcut shows `message`, so messages are Vietnamese. */
 export type IngestAnswer = { status: number; body: Record<string, unknown> };
 
+const INVALID_REQUEST = "Thông tin gửi lên chưa đúng, kiểm tra lại phím tắt nhé.";
+
 const ERRORS: Partial<Record<ErrorCode, { status: number; message: string }>> = {
   unauthenticated: {
     status: 401,
     message: "Mã kết nối không đúng hoặc đã bị thu hồi. Tạo mã mới trong Cài đặt nhé.",
   },
-  // The input is checked before, so the database only refuses the name of the account.
-  invalid_input: { status: 422, message: "Không tìm thấy tài khoản này." },
+  invalid_input: { status: 400, message: INVALID_REQUEST },
+  not_found: { status: 422, message: "Không tìm thấy tài khoản này." },
   already_saved: {
     status: 409,
     message: "Khoản này đã được lưu trước đó với thông tin khác. Xem trong Giao dịch nhé.",
@@ -69,9 +71,7 @@ export async function ingestExpense(
   const parsed = IngestExpenseSchema.safeParse(body);
   if (!parsed.success) {
     const isAmount = parsed.error.issues.some((issue) => issue.path[0] === "amount");
-    const message = isAmount
-      ? "Số tiền chưa đúng. Gõ 45k hoặc 45000 nhé."
-      : "Thông tin gửi lên chưa đúng, kiểm tra lại phím tắt nhé.";
+    const message = isAmount ? "Số tiền chưa đúng. Gõ 45k hoặc 45000 nhé." : INVALID_REQUEST;
     return refuse(400, "invalid_input", message);
   }
   const { clientId, amount, envelope, account, note, occurredAt } = parsed.data;

@@ -30,7 +30,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
     getMonthOverview(supabase, addMonths(month, -1)),
     getEnvelopes(supabase),
     getCloseDefaults(supabase),
-    countPending(supabase, monthRange(month)),
+    countPending(supabase, monthRange(month).to),
   ]);
 
   // A future month cannot be closed: it has no real spending yet.
@@ -53,7 +53,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           <BackHeader title="Đóng tháng" href="/more" />
           <p className="text-sm text-muted-foreground">
             {pending > 0
-              ? `Còn ${pending} khoản chi chưa chọn danh mục trong ${monthLabel(month).toLowerCase()}. Chọn xong rồi hãy đóng tháng.`
+              ? `Còn ${pending} khoản chi chưa chọn danh mục tính đến hết ${monthLabel(month).toLowerCase()}. Chọn xong rồi hãy đóng tháng.`
               : "Các tháng đến nay đều đã đóng."}
           </p>
         </div>

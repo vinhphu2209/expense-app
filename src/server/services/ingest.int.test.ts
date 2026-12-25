@@ -83,6 +83,20 @@ describe("ingestExpense", () => {
     expect((await ingestExpense(anon, token, body)).status).toBe(status);
   });
 
+  it("saves one row when two requests with the same id arrive together", async () => {
+    const request = { clientId: "parallel", amount: "30k", envelope: "food", note: "parallel" };
+    const other = await newToken("iPad");
+    const answers = await Promise.all([
+      ingestExpense(anon, token, request),
+      ingestExpense(anon, other, request),
+    ]);
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    const { data } = await supabase.from("transactions").select("id").eq("note", "parallel");
+    expect(data).toHaveLength(1);
+    const id = (await getTokens(supabase)).find((item) => item.label === "iPad")?.id;
+    expect((await revokeToken(id ?? "")).ok).toBe(true);
+  });
+
   it("refuses missing, wrong and revoked tokens", async () => {
     const request = { clientId: "revoked", amount: "45k" };
     expect((await ingestExpense(anon, null, request)).status).toBe(401);

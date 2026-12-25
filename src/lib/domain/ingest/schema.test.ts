@@ -31,9 +31,15 @@ describe("IngestExpenseSchema", () => {
     expect(parse({ amount: "45k" }).data).toEqual(data);
   });
 
+  it("reads names in either Unicode form", () => {
+    const name = "Ăn uống";
+    expect(parse({ amount: "45k", envelope: name.normalize("NFD") }).data?.envelope).toBe(name);
+  });
+
   it("needs a client id and a time with an offset", () => {
     expect(parse({ amount: "45k", clientId: " " }).success).toBe(false);
     expect(parse({ amount: "45k", occurredAt: "2026-12-10T12:00:00" }).success).toBe(false);
+    expect(parse({ amount: "45k", occurredAt: "0001-12-10T12:00:00Z" }).success).toBe(false);
     expect(parse({ amount: "45k", occurredAt: "2026-12-10T12:00:00+07:00" }).success).toBe(true);
   });
 });

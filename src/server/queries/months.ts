@@ -158,18 +158,17 @@ export async function getCloseDefaults(supabase: SessionClient): Promise<CloseDe
   };
 }
 
-/** Number of expenses without an envelope in a month; they block the month close. */
-export async function countPending(
-  supabase: SessionClient,
-  range: { from: string; to: string },
-): Promise<number> {
+/**
+ * Number of expenses without an envelope before the end of a month. They block its close, which also
+ * freezes every earlier month.
+ */
+export async function countPending(supabase: SessionClient, end: string): Promise<number> {
   const { count, error } = await supabase
     .from("transactions")
     .select("id", { count: "exact", head: true })
     .eq("status", "pending")
     .is("deleted_at", null)
-    .gte("occurred_at", range.from)
-    .lt("occurred_at", range.to);
+    .lt("occurred_at", end);
   if (error) unwrap({ data: null, error });
   return count ?? 0;
 }
