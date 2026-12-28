@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- A month summary: where the money went, which envelopes went over budget, how much was kept compared with the plan, the largest expenses and the fund balances. It can be sent or saved as an image.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

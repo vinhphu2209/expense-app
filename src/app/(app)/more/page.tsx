@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   CalendarCheck,
+  ChartColumn,
   ChevronRight,
   type LucideIcon,
   ReceiptText,
@@ -20,6 +21,12 @@ import { requireSession } from "@/server/session";
 export const metadata: Metadata = { title: "Thêm" };
 
 const LINKS: { href: string; label: string; description: string; icon: LucideIcon }[] = [
+  {
+    href: "/summary",
+    label: "Tổng kết tháng",
+    description: "Tiền đi đâu, để dành được bao nhiêu, gửi thành ảnh",
+    icon: ChartColumn,
+  },
   {
     href: "/bills",
     label: "Hóa đơn và nợ",
