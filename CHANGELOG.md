@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### Changed
 
 - A fund balance grows only when the month is closed. Until then the planned contribution is shown next to it, not as money that is already in the fund. Setting a fund balance by hand no longer includes the planned contribution.
