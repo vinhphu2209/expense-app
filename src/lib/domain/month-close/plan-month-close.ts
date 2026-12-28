@@ -10,6 +10,7 @@ import {
   ZERO_VND,
 } from "../money";
 import type { OverspendChoice, OverspendPart, OverspendPreset, SurplusOption } from "./options";
+import type { EnvelopeMonth } from "./overview";
 
 /** `assigned` includes money moved in or out by hand. */
 export type RegularResult = { envelopeId: string; assigned: Vnd; spent: Vnd };
@@ -50,6 +51,16 @@ export type MonthClosePlan = {
   cuts: BudgetCut[];
   loans: Loan[];
 };
+
+/** A regular envelope as the month close counts it: what was moved in or out changes its budget. */
+export function toRegularResult({
+  envelopeId,
+  assigned,
+  moved,
+  spent,
+}: EnvelopeMonth): RegularResult {
+  return { envelopeId, assigned: addVnd(assigned, moved), spent };
+}
 
 /** Σ (assigned − spent) over regular envelopes, minus the overspend carried in (plan §3.5). */
 export function monthNet(regular: readonly RegularResult[], carriedIn: Vnd): Vnd {

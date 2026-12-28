@@ -28,4 +28,6 @@ export {
   presetOf,
   presetParts,
   type RegularResult,
+  toRegularResult,
 } from "./plan-month-close";
+export { type EnvelopeTransfer, type SpendingRoom, spendingRoom } from "./spending-room";
