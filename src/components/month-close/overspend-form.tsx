@@ -237,7 +237,7 @@ function PartFields({
           {fundId === "" ? <NativeSelectOption value="">Chọn quỹ</NativeSelectOption> : null}
           {funds.map((fund) => (
             <NativeSelectOption key={fund.id} value={fund.id}>
-              {fund.name} · có {formatVnd(limits.balances.get(fund.id) ?? ZERO_VND)}
+              {fund.name} · dùng được {formatVnd(limits.balances.get(fund.id) ?? ZERO_VND)}
             </NativeSelectOption>
           ))}
         </SelectField>

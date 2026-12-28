@@ -227,7 +227,9 @@ export function drawSummary(input: SummaryImageInput, fontFamily: string): HTMLC
     blocks.push(...heading("Số dư quỹ"));
     for (const fund of summary.funds) {
       const color = fund.balance < 0 ? BAD : INK;
-      blocks.push(...row(fund.envelope.name, fundText(fund), formatVnd(fund.balance), color));
+      blocks.push(
+        ...row(fund.envelope.name, fundText(fund, status), formatVnd(fund.balance), color),
+      );
     }
   }
   blocks.push(gap(PADDING - 10));

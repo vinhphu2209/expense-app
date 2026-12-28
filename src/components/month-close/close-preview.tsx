@@ -5,6 +5,7 @@ import {
   addMonths,
   type Envelope,
   formatVnd,
+  fundBalance,
   minVnd,
   type MonthClosePlan,
   type MonthKey,
@@ -22,6 +23,8 @@ export type ClosePreviewProps = {
   envelopes: Envelope[];
   /** What every envelope has to spend next month, before this close. */
   budgets: ReadonlyMap<string, Vnd>;
+  /** Planned fund contributions, which this close makes final. */
+  planned: ReadonlyMap<string, Vnd>;
   /** The form of a combination shows by itself what is still missing. */
   isCombined: boolean;
 };
@@ -32,13 +35,15 @@ export function ClosePreview({
   plan,
   envelopes,
   budgets,
+  planned,
   isCombined,
 }: ClosePreviewProps): ReactElement {
   const byId = new Map(envelopes.map((envelope) => [envelope.id, envelope]));
   const rows = envelopes.flatMap((envelope) => {
     const fund = plan.funds.find((item) => item.envelopeId === envelope.id);
     if (!fund || (byId.get(envelope.id)?.isArchived && fund.change === 0)) return [];
-    return [{ envelope, fund }];
+    const now = fundBalance(fund.before, planned.get(envelope.id) ?? ZERO_VND);
+    return [{ envelope, fund, now }];
   });
   const lowered = envelopes.flatMap((envelope) => {
     const taken = sumVnd([
@@ -58,12 +63,15 @@ export function ClosePreview({
         Các quỹ sau khi đóng tháng
       </h2>
       <ul className="divide-y rounded-xl border">
-        {rows.map(({ envelope, fund }) => (
+        {rows.map(({ envelope, fund, now }) => (
           <li key={envelope.id} className="flex items-center justify-between gap-3 p-3">
             <span className="min-w-0">
               <span className="block truncate font-medium">{envelope.name}</span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                Trước {formatVnd(fund.before)}
+                Trước {formatVnd(now.saved)}
+                {now.plannedLeft > 0
+                  ? ` · ${now.plannedLeft < now.planned ? "Phần góp còn lại" : "Góp"} ${formatVnd(now.plannedLeft)}`
+                  : null}
               </span>
             </span>
             <span className="text-right tabular-nums">

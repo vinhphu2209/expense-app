@@ -184,7 +184,7 @@ export function SummaryScreen({
             <Row
               key={fund.envelope.id}
               title={fund.envelope.name}
-              detail={fundText(fund)}
+              detail={fundText(fund, status)}
               amount={formatVnd(fund.balance)}
               isBad={fund.balance < 0}
             />

@@ -1,6 +1,6 @@
 import type { Envelope } from "../envelopes";
 import { addVnd, minVnd, percentOfTotal, subVnd, sumVnd, type Vnd, ZERO_VND } from "../money";
-import type { MonthOverview } from "../month-close";
+import { fundBalance, type MonthOverview } from "../month-close";
 
 /** `share` is the part of all spending in whole percent. */
 export type SpendingItem = { envelope: Envelope; spent: Vnd; share: number };
@@ -23,8 +23,10 @@ export type FundResult = {
   spent: Vnd;
   /** By a month close, a cover, an installment or setting the balance by hand. */
   moved: Vnd;
-  /** At the end of the month. */
+  /** At the end of the month, without contributions of months that are not closed. */
   balance: Vnd;
+  /** Contributions of months that are not closed. */
+  planned: Vnd;
 };
 
 export type MonthSavings = {
@@ -100,8 +102,12 @@ export function summarizeMonth(
         assigned: line.assigned,
         spent: line.spent,
         moved: line.moved,
-        balance: line.available,
+        balance: fundBalance(line.available, line.planned).saved,
+        planned: line.planned,
       }))
-      .filter((f) => f.assigned !== 0 || f.spent !== 0 || f.moved !== 0 || f.balance !== 0),
+      .filter(
+        (f) =>
+          f.assigned !== 0 || f.spent !== 0 || f.moved !== 0 || f.balance !== 0 || f.planned !== 0,
+      ),
   };
 }

@@ -1,6 +1,6 @@
 # ADR-0003: Model budgets as envelopes
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [ADR-0027](0027-contributions-count-at-month-close.md))
 - **Date:** 2026-11-15
 - **Deciders:** Phú
 - **Related:** formerly D2 in `docs/DECISIONS.md` / PLAN §1

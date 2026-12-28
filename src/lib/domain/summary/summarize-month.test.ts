@@ -31,6 +31,7 @@ function line(n: number, assigned: number, spent: number, moved = 0, opening = 0
     spent: toVnd(spent),
     moved: toVnd(moved),
     available: toVnd(opening + assigned + moved - spent),
+    planned: toVnd(0),
   };
 }
 
@@ -140,7 +141,21 @@ describe("summarizeMonth", () => {
         spent: 900_000,
         moved: 0,
         balance: 1_200_000,
+        planned: 0,
       },
+    ]);
+  });
+
+  it("leaves a contribution of an open month out of the balance", () => {
+    const open = { ...line(1, 500_000, 200_000), planned: toVnd(500_000) };
+    const used = { ...line(2, 500_000, 500_000), planned: toVnd(500_000) };
+    const { funds } = summarizeMonth(month(1_000_000, [open, used]), [
+      envelope(1, true),
+      envelope(2, true),
+    ]);
+    expect(funds.map((fund) => [fund.balance, fund.planned])).toEqual([
+      [0, 500_000],
+      [0, 500_000],
     ]);
   });
 

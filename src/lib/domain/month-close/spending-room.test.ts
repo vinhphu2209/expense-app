@@ -35,6 +35,7 @@ function line(n: number, assigned: number, spent: number, moved = 0): EnvelopeMo
     spent: toVnd(spent),
     moved: toVnd(moved),
     available: toVnd(assigned + moved - spent),
+    planned: toVnd(0),
   };
 }
 

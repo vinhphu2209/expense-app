@@ -70,10 +70,11 @@ export function savingsVerdict(
   };
 }
 
-/** What went in and out of a fund, in the words of the fund screen. */
-export function fundText({ assigned, spent, moved }: FundResult): string {
+/** What went in and out of a fund. Only closing the month makes a contribution. */
+export function fundText({ assigned, spent, moved }: FundResult, status: MonthStatus): string {
+  const contributed = status === "closed" ? "Góp" : "Dự tính góp";
   const parts = [
-    assigned === 0 ? null : `Góp ${formatVnd(assigned)}`,
+    assigned === 0 ? null : `${contributed} ${formatVnd(assigned)}`,
     spent === 0 ? null : `Chi ${formatVnd(spent)}`,
     moved === 0 ? null : `Điều chỉnh ${signedVnd(moved)}`,
   ].filter((part) => part !== null);
@@ -90,7 +91,7 @@ export type NoteInput = {
 
 /** What the reader has to know to read the numbers right. */
 export function summaryNotes(
-  { savings }: MonthSummary,
+  { savings, funds }: MonthSummary,
   { status, today, carriedIn, pendingCount }: NoteInput,
 ): string[] {
   return [
@@ -98,6 +99,9 @@ export function summaryNotes(
       ? `Tính đến ${shortDay(today)}, tháng chưa hết nên các số còn thay đổi.`
       : null,
     status === "open" ? "Tháng chưa đóng nên số dư quỹ còn thay đổi." : null,
+    funds.some((fund) => fund.planned > 0)
+      ? "Số dư quỹ chưa gồm phần dự tính góp, chỉ tính khi đóng tháng."
+      : null,
     savings === null ? "Chưa nhập thu nhập nên chưa tính được phần để dành." : null,
     carriedIn > 0
       ? `Tháng trước vượt chi ${formatVnd(carriedIn)}, ${status === "closed" ? "đã" : "sẽ"} trừ khi đóng tháng này, không tính trong các số ở đây.`

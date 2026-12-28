@@ -88,6 +88,7 @@ Every fund has two settings that the user edits in the app: a `target_amount`, a
 
 - `rollover = false`: gets a fresh budget each month; **leftover at month end goes through the Month-close rule**.
 - `rollover = true` (fund): leftover **carries over** → the envelope has a running **balance**. Spending from a fund (Dating, Study, Health) reduces its balance. A balance can go negative; the negative amount carries over too.
+- A fund contribution is **planned** until its month is closed ([ADR-0027](adr/0027-contributions-count-at-month-close.md)). The app shows the balance without the contributions of open months, and those next to it. Spending uses the balance first, then the planned contributions; a fund is below zero only when both are used up. The month close, covers and alerts work with both together.
 
 ### 3.3 Transaction (money event)
 

@@ -1,12 +1,14 @@
 import type { ReactElement } from "react";
 
 import { BackHeader } from "@/components/shared/back-header";
+import { fundPlanText } from "@/components/shared/fund-plan-text";
 import { monthLabel } from "@/components/shared/month-label";
 import { SetBalanceForm } from "@/components/shared/set-balance-form";
 import {
   type ActionResult,
   type Envelope,
   formatVnd,
+  type FundBalance,
   type MonthKey,
   type SetBalanceInput,
   type Vnd,
@@ -14,29 +16,34 @@ import {
 
 export type FundDetailScreenProps = {
   envelope: Envelope;
-  balance: Vnd;
-  /** The balance includes this month's contribution. */
-  month: MonthKey;
-  history: { month: MonthKey; assigned: Vnd; spent: Vnd; moved: Vnd }[];
+  balance: FundBalance;
+  history: { month: MonthKey; assigned: Vnd; spent: Vnd; moved: Vnd; isPlanned: boolean }[];
   onSetBalance: (input: SetBalanceInput) => Promise<ActionResult>;
 };
 
 export function FundDetailScreen({
   envelope,
   balance,
-  month: balanceMonth,
   history,
   onSetBalance,
 }: FundDetailScreenProps): ReactElement {
+  const planText = fundPlanText(balance);
+  // Money above zero can only stand on top of the whole plan (totalWithSaved).
+  const refill =
+    balance.plannedLeft < balance.planned
+      ? ` Nếu nhập số lớn hơn 0, phần dự tính góp ${formatVnd(balance.planned)} sẽ được tính lại từ đầu.`
+      : "";
   return (
     <div className="flex flex-col gap-6 px-4 py-4">
       <BackHeader title={envelope.name} href="/funds" />
       <div className="rounded-xl border p-4">
         <p className="text-sm text-muted-foreground">Số dư</p>
-        <p className="text-2xl font-semibold tabular-nums">{formatVnd(balance)}</p>
-        <p className="text-sm text-muted-foreground">
-          Đã gồm phần góp {monthLabel(balanceMonth).toLowerCase()}
-        </p>
+        <p className="text-2xl font-semibold tabular-nums">{formatVnd(balance.saved)}</p>
+        {planText === null ? null : (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {planText}. Phần góp chỉ tính vào số dư khi đóng tháng.
+          </p>
+        )}
         {envelope.targetAmount !== null ? (
           <p className="mt-1 text-sm text-muted-foreground">
             Mục tiêu {formatVnd(envelope.targetAmount)}
@@ -51,12 +58,12 @@ export function FundDetailScreen({
           <p className="text-sm text-muted-foreground">Chưa có thay đổi nào.</p>
         ) : (
           <ul className="divide-y rounded-xl border">
-            {history.map(({ month, assigned, spent, moved }) => (
+            {history.map(({ month, assigned, spent, moved, isPlanned }) => (
               <li key={month} className="p-3 text-sm">
                 <p className="font-medium">{monthLabel(month)}</p>
                 <dl className="mt-1 grid grid-cols-3 gap-2 text-xs tabular-nums">
                   {[
-                    { label: "Góp", value: assigned },
+                    { label: isPlanned ? "Dự tính góp" : "Góp", value: assigned },
                     { label: "Chi", value: spent },
                     { label: "Điều chỉnh", value: moved },
                   ].map(({ label, value }) => (
@@ -73,11 +80,11 @@ export function FundDetailScreen({
       </section>
       <section aria-label="Đặt lại số dư" className="rounded-xl border p-4">
         <SetBalanceForm
-          key={balance}
+          key={balance.saved}
           id={envelope.id}
-          balance={balance}
+          balance={balance.saved}
           label="Đặt lại số dư"
-          hint="Dùng khi mới bắt đầu hoặc khi số dư thực tế khác. Phần chênh lệch được ghi vào mục Điều chỉnh."
+          hint={`Dùng khi mới bắt đầu hoặc khi số dư thực tế khác. Không gồm phần dự tính góp. Phần chênh lệch được ghi vào mục Điều chỉnh.${refill}`}
           onSave={onSetBalance}
         />
       </section>

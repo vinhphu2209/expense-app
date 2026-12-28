@@ -58,6 +58,7 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           shortCount={listShortItems(overview.lines, envelopes).length}
           numbers={toCloseInput(overview, envelopes)}
           envelopes={envelopes}
+          planned={new Map(overview.lines.map((line) => [line.envelopeId, line.planned]))}
           budgets={nextBudgets(overview, next, repayments, envelopes)}
           defaults={defaults}
           onClose={closeMonth}

@@ -94,8 +94,8 @@ export function CoverForm({
                   )}
                 >
                   {isTooMuch
-                    ? `Chỉ có ${formatVnd(available)}`
-                    : `Còn ${formatVnd(subVnd(available, amount))}`}
+                    ? `Chỉ dùng được ${formatVnd(available)}`
+                    : `Còn dùng được ${formatVnd(subVnd(available, amount))}`}
                 </p>
               </div>
               <AmountInput
