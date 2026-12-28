@@ -6,12 +6,17 @@ import { addMonths, type MonthKey } from "@/lib/domain";
 
 import { monthLabel } from "./month-label";
 
-export type MonthNavProps = { month: MonthKey; path: string };
+export type MonthNavProps = {
+  month: MonthKey;
+  path: string;
+  /** "p" on a screen that has its own title. */
+  titleAs?: "h1" | "p";
+};
 
 const linkClass = "flex size-11 items-center justify-center rounded-lg active:bg-muted";
 
 /** Month title with links to the previous and next month. */
-export function MonthNav({ month, path }: MonthNavProps): ReactElement {
+export function MonthNav({ month, path, titleAs: Title = "h1" }: MonthNavProps): ReactElement {
   return (
     <div className="flex items-center justify-between">
       <Link
@@ -21,7 +26,7 @@ export function MonthNav({ month, path }: MonthNavProps): ReactElement {
       >
         <ChevronLeft aria-hidden className="size-5" />
       </Link>
-      <h1 className="text-lg font-semibold">{monthLabel(month)}</h1>
+      <Title className="text-lg font-semibold">{monthLabel(month)}</Title>
       <Link
         href={`${path}?month=${addMonths(month, 1)}`}
         aria-label="Tháng sau"

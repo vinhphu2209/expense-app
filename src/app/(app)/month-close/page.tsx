@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactElement } from "react";
 
 import { MonthCloseScreen } from "@/components/month-close/month-close-screen";
@@ -6,7 +7,9 @@ import { ReopenButton } from "@/components/month-close/reopen-button";
 import { UnsentWarning } from "@/components/offline/unsent-warning";
 import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
+import { buttonVariants } from "@/components/ui/button";
 import { addMonths, listShortItems, monthKeyOf, monthRange, nextBudgets } from "@/lib/domain";
+import { cn } from "@/lib/utils";
 import { closeMonth, reopenMonth } from "@/server/actions/budget";
 import { getRepayments } from "@/server/queries/cover";
 import {
@@ -74,6 +77,12 @@ export default async function MonthClosePage(): Promise<ReactElement> {
           <p className="text-sm text-muted-foreground">
             {monthLabel(previous.month)} đã đóng. Mở lại nếu bạn quên nhập khoản chi.
           </p>
+          <Link
+            href={`/summary?month=${previous.month}`}
+            className={cn(buttonVariants(), "h-12 text-base")}
+          >
+            Xem tổng kết {monthLabel(previous.month).toLowerCase()}
+          </Link>
           <ReopenButton month={previous.month} onReopen={reopenMonth} />
         </div>
       ) : null}

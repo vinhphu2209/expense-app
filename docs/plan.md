@@ -356,7 +356,7 @@ All views must exclude `deleted_at is not null` and `status = 'pending'` from sp
 | S4 | **Funds** | Per fund: balance, target, % reached, pour percentage, history of movements and spending |
 | S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment |
 | S6 | **Month close** | Wizard: net result → choose an option (§3.5) → preview fund balances → Confirm |
-| S7 | **Insights** | Spending by envelope (this month vs 3-month avg), burn rate, saving rate |
+| S7 | **Insights** | **Month summary** (`/summary`): what was kept (income − all spending) next to the plan (income − regular budgets), envelopes over budget, spending by envelope, largest expenses, fund balances; shared or saved as an image that is drawn on the phone. Later: this month vs 3-month avg, burn rate |
 | S8 | **Settings** | Envelopes/groups, fund targets and pour percentages, month-close defaults, accounts, templates, rules, API token for Shortcuts, export CSV |
 
 ---
@@ -436,7 +436,7 @@ Goal: make logging happen *right after* paying in MoMo, without leaving the PWA-
 
 ### Phase 4 — Insights & polish (ongoing)
 
-- S7 Insights: 6-month trend, burn rate ("Food runs out on day X"), saving rate.
+- S7 Insights: month summary with a shareable image ([#120](https://github.com/vinhphu2209/expense-app/issues/120), done), 6-month trend, burn rate ("Food runs out on day X").
 - Gross → Net calculator (BHXH, PIT) with tests and cited rules.
 - CSV export; Power BI connection to Postgres (read-only role).
 - Weekly digest (email or Telegram).
