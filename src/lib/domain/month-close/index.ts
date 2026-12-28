@@ -29,3 +29,4 @@ export {
   presetParts,
   type RegularResult,
 } from "./plan-month-close";
+export { type SpendingRoom, spendingRoom } from "./spending-room";

@@ -5,10 +5,13 @@ import {
   formatVnd,
   type MonthOverview,
   percentOfTotal,
+  spendingRoom,
   subVnd,
   sumVnd,
 } from "@/lib/domain";
 import { cn } from "@/lib/utils";
+
+import { SpendingRoomCard } from "./spending-room-card";
 
 export type BudgetSummaryProps = { overview: MonthOverview; envelopes: Envelope[] };
 
@@ -24,6 +27,7 @@ export function BudgetSummary({ overview, envelopes }: BudgetSummaryProps): Reac
 
   return (
     <section aria-label="Tổng quan" className="flex flex-col gap-3">
+      {overview.isClosed ? null : <SpendingRoomCard room={spendingRoom(overview, envelopes)} />}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border">
         {[
           { label: "Thu nhập", value: income },
