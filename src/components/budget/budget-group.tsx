@@ -1,9 +1,16 @@
 import type { ReactElement } from "react";
 
 import { EnvelopeIcon } from "@/components/shared/envelope-icon";
+import { fundPlanText } from "@/components/shared/fund-plan-text";
 import { Meter } from "@/components/shared/meter";
 import { Badge } from "@/components/ui/badge";
-import { type Envelope, type EnvelopeMonth, formatVnd, percentOfTotal } from "@/lib/domain";
+import {
+  type Envelope,
+  type EnvelopeMonth,
+  formatVnd,
+  fundBalance,
+  percentOfTotal,
+} from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
 export type BudgetGroupProps = {
@@ -18,6 +25,8 @@ export function BudgetGroup({ name, rows }: BudgetGroupProps): ReactElement {
       <ul className="divide-y rounded-xl border">
         {rows.map(({ envelope, line }) => {
           const isOver = line.available < 0;
+          const balance = fundBalance(line.available, line.planned);
+          const planText = fundPlanText(balance);
           return (
             <li key={envelope.id} className="flex flex-col gap-2 p-3">
               <div className="flex items-center gap-2">
@@ -31,7 +40,7 @@ export function BudgetGroup({ name, rows }: BudgetGroupProps): ReactElement {
                     isOver && "text-destructive",
                   )}
                 >
-                  {formatVnd(line.available)}
+                  {formatVnd(balance.saved)}
                 </span>
               </div>
               <Meter
@@ -39,15 +48,23 @@ export function BudgetGroup({ name, rows }: BudgetGroupProps): ReactElement {
                 isOver={isOver}
                 label={`Đã chi ${envelope.name}`}
               />
-              <p className="flex justify-between text-xs text-muted-foreground tabular-nums">
+              <p className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
                 <span>
                   Chi {formatVnd(line.spent)} / {formatVnd(line.assigned)}
                   {line.moved === 0
                     ? null
                     : ` · Chuyển ${line.moved > 0 ? "+" : ""}${formatVnd(line.moved)}`}
                 </span>
-                <span>{isOver ? "Vượt chi" : envelope.isFund ? "Số dư quỹ" : "Còn lại"}</span>
+                <span className="shrink-0">
+                  {isOver ? "Vượt chi" : envelope.isFund ? "Số dư quỹ" : "Còn lại"}
+                </span>
               </p>
+              {planText === null ? null : (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {planText}
+                  {line.planned === line.assigned ? null : " (cả các tháng trước chưa đóng)"}
+                </p>
+              )}
             </li>
           );
         })}

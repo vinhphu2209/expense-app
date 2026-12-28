@@ -13,6 +13,8 @@ export const EnvelopeMonthSchema = z.object({
   /** Moved in (positive) or out (negative) by a month close or by hand. */
   moved: VndSchema,
   available: VndSchema,
+  /** The part of `available` that a fund gets from months not closed yet; zero for the rest. */
+  planned: VndPlannedSchema,
 });
 export type EnvelopeMonth = z.infer<typeof EnvelopeMonthSchema>;
 

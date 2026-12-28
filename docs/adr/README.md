@@ -6,7 +6,7 @@ This folder records why the system is the way it is. For the process, see [docum
 | --- | --- | --- | --- |
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | 2026-11-15 |
 | [0002](0002-pwa-quick-add-as-only-input.md) | Use a PWA with Quick-add as the only input method | Accepted | 2026-11-15 |
-| [0003](0003-envelope-budgeting-model.md) | Model budgets as envelopes | Accepted | 2026-11-15 |
+| [0003](0003-envelope-budgeting-model.md) | Model budgets as envelopes | Accepted (amended by 0027) | 2026-11-15 |
 | [0004](0004-money-as-integer-vnd.md) | Store money as integer VND | Accepted | 2026-11-15 |
 | [0005](0005-fixed-timezone-calendar-month.md) | Use Asia/Ho_Chi_Minh and calendar months | Accepted | 2026-11-15 |
 | [0006](0006-stable-envelope-ids.md) | Give envelopes stable IDs and aliases | Accepted | 2026-11-15 |
@@ -30,3 +30,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0024](0024-offline-entries-in-local-storage.md) | Keep unsent entries in localStorage and one page in a small service worker | Accepted | 2026-12-25 |
 | [0025](0025-cover-overspending-before-closing.md) | Close a month only when its overspending is covered | Accepted | 2026-12-25 |
 | [0026](0026-combine-ways-to-cover-overspending.md) | Combine several ways to cover overspending | Accepted | 2026-12-25 |
+| [0027](0027-contributions-count-at-month-close.md) | Count a fund contribution only when its month is closed | Accepted | 2026-12-28 |

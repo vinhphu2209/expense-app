@@ -1,5 +1,7 @@
 import {
   type Envelope,
+  type FundBalance,
+  fundBalance,
   type MonthKey,
   MonthKeySchema,
   toVnd,
@@ -9,25 +11,29 @@ import {
 
 import { unwrap } from "../errors";
 import type { SessionClient } from "../session";
-import { getActiveMonth } from "./months";
+import { getActiveMonth, getPlanned } from "./months";
 import { getEnvelopes } from "./reference";
 
 import "server-only";
 
-/** Active funds with their balance in the active month, including that month's contributions. */
+/** Active funds with what is saved and what is planned, up to the active month. */
 export async function getFunds(
   supabase: SessionClient,
   now: Date,
-): Promise<{ month: MonthKey; funds: { envelope: Envelope; balance: Vnd }[] }> {
+): Promise<{ month: MonthKey; funds: { envelope: Envelope; balance: FundBalance }[] }> {
   const month = await getActiveMonth(supabase, now);
-  const [envelopes, balances] = await Promise.all([
+  const [envelopes, balances, planned] = await Promise.all([
     getEnvelopes(supabase),
     supabase.rpc("fn_fund_balances", { p_month: month }),
+    getPlanned(supabase, month),
   ]);
   const byId = new Map(unwrap(balances).map((row) => [row.envelope_id, row.balance]));
   const funds = envelopes
     .filter((envelope) => envelope.isFund && !envelope.isArchived)
-    .map((envelope) => ({ envelope, balance: toVnd(byId.get(envelope.id) ?? 0) }));
+    .map((envelope) => ({
+      envelope,
+      balance: fundBalance(toVnd(byId.get(envelope.id) ?? 0), planned.get(envelope.id) ?? ZERO_VND),
+    }));
   return { month, funds };
 }
 
@@ -36,6 +42,8 @@ export type FundMonth = {
   assigned: Vnd;
   spent: Vnd;
   moved: Vnd;
+  /** The contribution of a month that is not closed is only planned. */
+  isPlanned: boolean;
 };
 
 /** What went in and out of a fund per month up to `month`, newest first; later months are only plans. */
@@ -44,19 +52,22 @@ export async function getFundHistory(
   envelopeId: string,
   month: MonthKey,
 ): Promise<FundMonth[]> {
-  const rows = unwrap(
-    await supabase
+  const [history, open] = await Promise.all([
+    supabase
       .from("v_envelope_month")
       .select("month, assigned, spent, moved")
       .eq("envelope_id", envelopeId)
       .lte("month", month)
       .order("month", { ascending: false })
       .limit(24),
-  );
-  return rows.map((row) => ({
+    supabase.from("budget_months").select("month").is("closed_at", null),
+  ]);
+  const openMonths = new Set(unwrap(open).map((row) => row.month));
+  return unwrap(history).map((row) => ({
     month: MonthKeySchema.parse(row.month),
     assigned: toVnd(row.assigned ?? ZERO_VND),
     spent: toVnd(row.spent ?? ZERO_VND),
     moved: toVnd(row.moved ?? ZERO_VND),
+    isPlanned: openMonths.has(row.month ?? ""),
   }));
 }

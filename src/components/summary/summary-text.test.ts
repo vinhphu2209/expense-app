@@ -103,6 +103,20 @@ describe("summaryNotes", () => {
     ]);
   });
 
+  it("says that planned contributions are not in the fund balances", () => {
+    const fund = {
+      envelope,
+      assigned: toVnd(300_000),
+      spent: ZERO_VND,
+      moved: ZERO_VND,
+      balance: ZERO_VND,
+      planned: toVnd(300_000),
+    };
+    expect(summaryNotes(summary({ funds: [fund] }), { ...input, status: "open" })).toContain(
+      "Số dư quỹ chưa gồm phần dự tính góp, chỉ tính khi đóng tháng.",
+    );
+  });
+
   it("explains what changes the numbers or is missing from them", () => {
     const notes = summaryNotes(summary({ savings: null }), {
       ...input,
@@ -126,13 +140,14 @@ describe("fundText", () => {
     spent: ZERO_VND,
     moved: ZERO_VND,
     balance: ZERO_VND,
+    planned: ZERO_VND,
   };
 
   it("names only what happened", () => {
-    expect(fundText({ ...fund, assigned: toVnd(300_000), moved: toVnd(-50_000) })).toBe(
-      "Góp 300.000đ · Điều chỉnh -50.000đ",
-    );
-    expect(fundText(fund)).toBe("Không thay đổi trong tháng");
+    const used = { ...fund, assigned: toVnd(300_000), moved: toVnd(-50_000) };
+    expect(fundText(used, "closed")).toBe("Góp 300.000đ · Điều chỉnh -50.000đ");
+    expect(fundText(used, "open")).toBe("Dự tính góp 300.000đ · Điều chỉnh -50.000đ");
+    expect(fundText(fund, "closed")).toBe("Không thay đổi trong tháng");
   });
 });
 
