@@ -13,6 +13,7 @@ import {
   type SetBalanceInput,
   SetBalanceSchema,
   subVnd,
+  totalWithSaved,
   toVnd,
   ZERO_VND,
 } from "@/lib/domain";
@@ -63,10 +64,8 @@ export async function setFundBalance(input: SetBalanceInput): Promise<ActionResu
   const fund = funds.data.find((row) => row.envelope_id === id);
   if (!fund) return fail("not_found");
 
-  const { total, saved, planned } = fundBalance(toVnd(fund.balance), plans.get(id) ?? ZERO_VND);
-  // The number on the screen was right: a plan that is partly used stays as it is.
-  if (balance === saved) return { ok: true, data: null };
-  const change = subVnd(addVnd(balance, planned), total);
+  const current = fundBalance(toVnd(fund.balance), plans.get(id) ?? ZERO_VND);
+  const change = subVnd(totalWithSaved(current, balance), current.total);
   if (change === 0) return { ok: true, data: null };
   const { error } = await session.supabase.from("envelope_movements").insert({
     month,

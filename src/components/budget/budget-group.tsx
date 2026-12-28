@@ -60,7 +60,10 @@ export function BudgetGroup({ name, rows }: BudgetGroupProps): ReactElement {
                 </span>
               </p>
               {planText === null ? null : (
-                <p className="text-xs text-muted-foreground tabular-nums">{planText}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {planText}
+                  {line.planned === line.assigned ? null : " (cả các tháng trước chưa đóng)"}
+                </p>
               )}
             </li>
           );

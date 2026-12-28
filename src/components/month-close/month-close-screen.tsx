@@ -51,7 +51,7 @@ export type MonthCloseScreenProps = {
   shortCount: number;
   numbers: Pick<MonthCloseInput, "regular" | "funds" | "carriedIn">;
   envelopes: Envelope[];
-  /** Fund contributions that this close makes. */
+  /** Planned fund contributions, which this close makes final. */
   planned: ReadonlyMap<string, Vnd>;
   /** What every envelope has to spend next month. */
   budgets: ReadonlyMap<string, Vnd>;

@@ -19,7 +19,7 @@ We will count a contribution when its month is closed.
 
 - The balance of a fund leaves out the contributions of every month that is not closed. They are shown next to it as "Dự tính góp".
 - Spending from a fund uses its balance first, then the planned contributions. The fund is below zero only when both are used up.
-- Setting a balance by hand sets the balance that is shown, without the planned contributions.
+- Setting a balance by hand sets the balance that is shown, without the planned contributions. Above zero, the whole plan comes on top, also when a part of it was used; the form says so. At zero, a used plan stays used.
 - The calculation of the month close does not change. Covers and alerts keep counting the planned contributions as money that a fund can use.
 
 ## Options considered
@@ -34,4 +34,5 @@ We will count a contribution when its month is closed.
 
 - ✅ Fund balances do not promise money that may still be spent.
 - ⚠️ Balances of open months look lower than before, although nothing was lost. A balance that was set by hand in an open month included the planned contribution then, so it has to be checked once.
+- ⚠️ A fund that was closed below zero shows 0 as soon as the next contribution is planned, because the plan refills it first.
 - 🔁 If Phú starts to keep fund money in another account, "Đã góp" can be added later.

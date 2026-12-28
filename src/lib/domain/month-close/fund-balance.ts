@@ -1,4 +1,4 @@
-import { minVnd, negateVnd, positiveVnd, subVnd, type Vnd } from "../money";
+import { addVnd, minVnd, negateVnd, positiveVnd, subVnd, type Vnd } from "../money";
 
 export type FundBalance = {
   /** Everything the fund can spend: `saved` + `plannedLeft`. Below zero when both are used up. */
@@ -22,4 +22,13 @@ export function fundBalance(total: Vnd, planned: Vnd): FundBalance {
   const used = minVnd(planned, positiveVnd(negateVnd(beforePlan)));
   const plannedLeft = subVnd(planned, used);
   return { total, saved: subVnd(total, plannedLeft), planned, plannedLeft };
+}
+
+/**
+ * What a fund can spend once its saved money is set to `saved` by hand. Above zero, the whole plan
+ * comes on top. At zero, a plan that is partly or fully used stays used, so nothing is given back.
+ */
+export function totalWithSaved({ total, planned }: FundBalance, saved: Vnd): Vnd {
+  if (saved > 0) return addVnd(saved, planned);
+  return saved === 0 ? minVnd(planned, positiveVnd(total)) : saved;
 }

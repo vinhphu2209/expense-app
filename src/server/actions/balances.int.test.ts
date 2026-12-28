@@ -15,7 +15,7 @@ import { getFundHistory, getFunds } from "../queries/funds";
 import { getMonthOverview } from "../queries/months";
 import { getSession } from "../session";
 import { setFundBalance } from "./balances";
-import { closeMonth } from "./budget";
+import { closeMonth, reopenMonth } from "./budget";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("../session", () => ({ getSession: vi.fn() }));
@@ -132,9 +132,20 @@ describe("fund balances and planned contributions", () => {
     expect(closed).toMatchObject({ ok: true });
     expect(await balance()).toMatchObject({ saved: 2_300_000, planned: 500_000 });
     const history = await getFundHistory(supabase, fundId, month);
-    expect(history.map((row) => [row.month, row.isClosed])).toEqual([
-      [month, false],
-      [previous, true],
+    expect(history.map((row) => [row.month, row.isPlanned])).toEqual([
+      [month, true],
+      [previous, false],
     ]);
+
+    // Reopened, it is only planned again.
+    expect(await reopenMonth(previous)).toMatchObject({ ok: true });
+    expect(await balance()).toMatchObject({ saved: 2_000_000, planned: 800_000 });
+  });
+
+  it("does not give back a used plan when a fund below zero is set to zero", async () => {
+    await spend(3_000_000);
+    expect(await balance()).toMatchObject({ saved: -200_000, plannedLeft: 0 });
+    expect(await setFundBalance({ id: fundId, balance: 0 })).toMatchObject({ ok: true });
+    expect(await balance()).toMatchObject({ total: 0, saved: 0, plannedLeft: 0 });
   });
 });

@@ -42,8 +42,8 @@ export type FundMonth = {
   assigned: Vnd;
   spent: Vnd;
   moved: Vnd;
-  /** A contribution counts only when its month is closed. */
-  isClosed: boolean;
+  /** The contribution of a month that is not closed is only planned. */
+  isPlanned: boolean;
 };
 
 /** What went in and out of a fund per month up to `month`, newest first; later months are only plans. */
@@ -52,7 +52,7 @@ export async function getFundHistory(
   envelopeId: string,
   month: MonthKey,
 ): Promise<FundMonth[]> {
-  const [history, closed] = await Promise.all([
+  const [history, open] = await Promise.all([
     supabase
       .from("v_envelope_month")
       .select("month, assigned, spent, moved")
@@ -60,14 +60,14 @@ export async function getFundHistory(
       .lte("month", month)
       .order("month", { ascending: false })
       .limit(24),
-    supabase.from("budget_months").select("month").not("closed_at", "is", null),
+    supabase.from("budget_months").select("month").is("closed_at", null),
   ]);
-  const closedMonths = new Set(unwrap(closed).map((row) => row.month));
+  const openMonths = new Set(unwrap(open).map((row) => row.month));
   return unwrap(history).map((row) => ({
     month: MonthKeySchema.parse(row.month),
     assigned: toVnd(row.assigned ?? ZERO_VND),
     spent: toVnd(row.spent ?? ZERO_VND),
     moved: toVnd(row.moved ?? ZERO_VND),
-    isClosed: closedMonths.has(row.month ?? ""),
+    isPlanned: openMonths.has(row.month ?? ""),
   }));
 }

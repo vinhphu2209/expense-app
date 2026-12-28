@@ -23,7 +23,7 @@ export type ClosePreviewProps = {
   envelopes: Envelope[];
   /** What every envelope has to spend next month, before this close. */
   budgets: ReadonlyMap<string, Vnd>;
-  /** Fund contributions that this close makes. */
+  /** Planned fund contributions, which this close makes final. */
   planned: ReadonlyMap<string, Vnd>;
   /** The form of a combination shows by itself what is still missing. */
   isCombined: boolean;
@@ -69,7 +69,9 @@ export function ClosePreview({
               <span className="block truncate font-medium">{envelope.name}</span>
               <span className="text-xs text-muted-foreground tabular-nums">
                 Trước {formatVnd(now.saved)}
-                {now.plannedLeft > 0 ? ` · Góp ${formatVnd(now.plannedLeft)}` : null}
+                {now.plannedLeft > 0
+                  ? ` · ${now.plannedLeft < now.planned ? "Phần góp còn lại" : "Góp"} ${formatVnd(now.plannedLeft)}`
+                  : null}
               </span>
             </span>
             <span className="text-right tabular-nums">
