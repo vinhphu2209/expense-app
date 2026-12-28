@@ -31,7 +31,17 @@ test("the app can be installed on the Home Screen", async ({ page, request }) =>
 });
 
 test("no screen scrolls sideways on the iPhone", async ({ signedInPage: page }) => {
-  for (const path of ["/", "/transactions", "/budget", "/funds", "/more", "/settings", "/cover"]) {
+  const paths = [
+    "/",
+    "/transactions",
+    "/budget",
+    "/funds",
+    "/more",
+    "/settings",
+    "/cover",
+    "/summary",
+  ];
+  for (const path of paths) {
     await page.goto(path);
     await page.getByRole("main").waitFor();
     const overflow = await page.evaluate(
