@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- The budget page shows how much can still be spent after the money for the funds is set aside. Once that is used up, it shows how much can still go to the funds instead of a negative amount.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
