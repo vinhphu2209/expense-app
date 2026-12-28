@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import {
   type Envelope,
+  type EnvelopeTransfer,
   formatVnd,
   type MonthOverview,
   percentOfTotal,
@@ -12,10 +13,21 @@ import {
 import { cn } from "@/lib/utils";
 
 import { SpendingRoomCard } from "./spending-room-card";
+import type { SpendingRoomInput } from "./spending-room-text";
 
-export type BudgetSummaryProps = { overview: MonthOverview; envelopes: Envelope[] };
+export type BudgetSummaryProps = {
+  overview: MonthOverview;
+  envelopes: Envelope[];
+  transfers: EnvelopeTransfer[];
+  notes: Pick<SpendingRoomInput, "isPast" | "pendingCount" | "canCover">;
+};
 
-export function BudgetSummary({ overview, envelopes }: BudgetSummaryProps): ReactElement {
+export function BudgetSummary({
+  overview,
+  envelopes,
+  transfers,
+  notes,
+}: BudgetSummaryProps): ReactElement {
   const { income, lines, carriedIn } = overview;
   const fundIds = new Set(envelopes.filter((e) => e.isFund).map((e) => e.id));
   const assigned = sumVnd(lines.map((line) => line.assigned));
@@ -27,7 +39,14 @@ export function BudgetSummary({ overview, envelopes }: BudgetSummaryProps): Reac
 
   return (
     <section aria-label="Tổng quan" className="flex flex-col gap-3">
-      {overview.isClosed ? null : <SpendingRoomCard room={spendingRoom(overview, envelopes)} />}
+      {overview.isClosed ? null : (
+        <SpendingRoomCard
+          {...notes}
+          room={spendingRoom(overview, envelopes, transfers)}
+          carriedIn={carriedIn}
+          unassigned={unassigned}
+        />
+      )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border">
         {[
           { label: "Thu nhập", value: income },

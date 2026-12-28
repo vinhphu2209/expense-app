@@ -1,5 +1,6 @@
 import {
   type Cover,
+  type EnvelopeTransfer,
   listCovers,
   type MonthKey,
   type Repayment,
@@ -33,6 +34,29 @@ export async function getCovers(supabase: SessionClient, month: MonthKey): Promi
       amount: toVnd(row.amount),
     })),
   );
+}
+
+/**
+ * Everything envelopes gave each other in a month, installments included. Movements with one side
+ * only are left out: setting a fund balance, a budget cut and the month close.
+ */
+export async function getTransfers(
+  supabase: SessionClient,
+  month: MonthKey,
+): Promise<EnvelopeTransfer[]> {
+  const rows = unwrap(
+    await supabase
+      .from("envelope_movements")
+      .select("from_envelope_id, to_envelope_id, amount")
+      .eq("month", month)
+      .not("from_envelope_id", "is", null)
+      .not("to_envelope_id", "is", null),
+  );
+  return rows.map((row) => ({
+    fromId: row.from_envelope_id ?? "",
+    toId: row.to_envelope_id ?? "",
+    amount: toVnd(row.amount),
+  }));
 }
 
 /** What each fund can give without a later month going below zero. */

@@ -28,5 +28,6 @@ export {
   presetOf,
   presetParts,
   type RegularResult,
+  toRegularResult,
 } from "./plan-month-close";
-export { type SpendingRoom, spendingRoom } from "./spending-room";
+export { type EnvelopeTransfer, type SpendingRoom, spendingRoom } from "./spending-room";

@@ -6,7 +6,13 @@ import { type ReactElement, useState } from "react";
 import { CoverLink } from "@/components/cover/cover-link";
 import { MonthNav } from "@/components/shared/month-nav";
 import { Button } from "@/components/ui/button";
-import type { ActionResult, Envelope, MonthOverview, SaveBudgetInput } from "@/lib/domain";
+import type {
+  ActionResult,
+  Envelope,
+  EnvelopeTransfer,
+  MonthOverview,
+  SaveBudgetInput,
+} from "@/lib/domain";
 
 import { BudgetEditor } from "./budget-editor";
 import { BudgetGroup } from "./budget-group";
@@ -17,6 +23,11 @@ export type BudgetScreenProps = {
   /** Envelopes and funds below zero that can be covered now. */
   shortCount: number;
   envelopes: Envelope[];
+  transfers: EnvelopeTransfer[];
+  /** Expenses of the month without an envelope. */
+  pendingCount: number;
+  /** The month is over, closed or not. */
+  isPast: boolean;
   onSave: (input: SaveBudgetInput) => Promise<ActionResult>;
 };
 
@@ -24,6 +35,9 @@ export function BudgetScreen({
   overview,
   shortCount,
   envelopes,
+  transfers,
+  pendingCount,
+  isPast,
   onSave,
 }: BudgetScreenProps): ReactElement {
   const [isEditing, setIsEditing] = useState(false);
@@ -51,7 +65,12 @@ export function BudgetScreen({
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <MonthNav month={overview.month} path="/budget" />
-      <BudgetSummary overview={overview} envelopes={envelopes} />
+      <BudgetSummary
+        overview={overview}
+        envelopes={envelopes}
+        transfers={transfers}
+        notes={{ isPast, pendingCount, canCover: shortCount > 0 }}
+      />
       <CoverLink count={shortCount} />
       {overview.isClosed ? (
         <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">

@@ -105,7 +105,7 @@ Per month: `income_planned` = **the income actually received** (one number, no G
 - Manual **override** allowed, but the UI must show an "overridden" badge (the November sheet had InvestmentFund at 10% but planned 4,218,000 — a silent mismatch).
 - Constraint: sum of `pct` should be 100% → UI warns otherwise.
 - The screen also shows the split between regular envelopes and funds, as a percentage and an amount.
-- An open month shows **what can still be spent** without touching the funds: the `net` of §3.5. It is never shown as a negative amount. When `net < 0`, the screen shows how much of this month's fund contributions would be left if they covered the overspend; when they are not enough, it shows how much is missing beyond them. This is information only: how the overspend is covered is still chosen at month close.
+- An open month shows **what can still be spent** without touching the funds: the `net` of §3.5. It is never shown as a negative amount. When `net < 0`, the screen shows how much of this month's fund contributions would be left if they covered the overspend; when they are not enough, it shows how much is missing beyond them. What funds already gave regular envelopes this month is taken off the contributions, and installments are added; setting a fund balance by hand is neither. The screen also says when the budget does not add up to the income. This is information only: the user still chooses how to cover the overspend.
 
 ### 3.5 Month close
 

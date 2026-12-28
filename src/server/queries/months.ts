@@ -10,6 +10,7 @@ import {
   type OverspendPreset,
   subVnd,
   type SurplusOption,
+  toRegularResult,
   toVnd,
 } from "@/lib/domain";
 
@@ -118,13 +119,7 @@ export function toCloseInput(
   const isFund = (id: string) => envelopeById.get(id)?.isFund === true;
   return {
     carriedIn: overview.carriedIn,
-    regular: overview.lines
-      .filter((line) => !isFund(line.envelopeId))
-      .map(({ envelopeId, assigned, moved, spent }) => ({
-        envelopeId,
-        assigned: addVnd(assigned, moved),
-        spent,
-      })),
+    regular: overview.lines.filter((line) => !isFund(line.envelopeId)).map(toRegularResult),
     funds: overview.lines.flatMap((line) => {
       const envelope = envelopeById.get(line.envelopeId);
       if (!envelope?.isFund) return [];
