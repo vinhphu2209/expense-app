@@ -43,6 +43,7 @@ const line = (n: number, available: number, assigned = 0, pct = 0) => ({
   spent: toVnd(0),
   moved: toVnd(0),
   available: toVnd(available),
+  planned: toVnd(0),
 });
 
 describe("items below zero", () => {

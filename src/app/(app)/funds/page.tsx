@@ -9,6 +9,6 @@ export const metadata: Metadata = { title: "Quỹ" };
 
 export default async function FundsPage(): Promise<ReactElement> {
   const { supabase } = await requireSession();
-  const { month, funds } = await getFunds(supabase, new Date());
-  return <FundsScreen month={month} funds={funds} />;
+  const { funds } = await getFunds(supabase, new Date());
+  return <FundsScreen funds={funds} />;
 }

@@ -3,21 +3,15 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 
 import { EnvelopeIcon } from "@/components/shared/envelope-icon";
+import { fundPlanText } from "@/components/shared/fund-plan-text";
 import { Meter } from "@/components/shared/meter";
-import { monthLabel } from "@/components/shared/month-label";
-import {
-  type Envelope,
-  formatVnd,
-  type MonthKey,
-  percentOfTotal,
-  sumVnd,
-  type Vnd,
-} from "@/lib/domain";
+import { type Envelope, formatVnd, type FundBalance, percentOfTotal, sumVnd } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
-export type FundsScreenProps = { month: MonthKey; funds: { envelope: Envelope; balance: Vnd }[] };
+export type FundsScreenProps = { funds: { envelope: Envelope; balance: FundBalance }[] };
 
-export function FundsScreen({ month, funds }: FundsScreenProps): ReactElement {
+export function FundsScreen({ funds }: FundsScreenProps): ReactElement {
+  const planned = sumVnd(funds.map((fund) => fund.balance.plannedLeft));
   return (
     <div className="flex flex-col gap-5 px-4 py-4">
       <header className="flex items-center justify-between">
@@ -33,16 +27,19 @@ export function FundsScreen({ month, funds }: FundsScreenProps): ReactElement {
       <div className="rounded-xl border p-4">
         <p className="text-sm text-muted-foreground">Tổng các quỹ</p>
         <p className="text-2xl font-semibold tabular-nums">
-          {formatVnd(sumVnd(funds.map((fund) => fund.balance)))}
+          {formatVnd(sumVnd(funds.map((fund) => fund.balance.saved)))}
         </p>
-        <p className="text-sm text-muted-foreground">
-          Đã gồm phần góp {monthLabel(month).toLowerCase()}
-        </p>
+        {planned > 0 ? (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            Dự tính góp thêm {formatVnd(planned)}, tính vào số dư khi đóng tháng.
+          </p>
+        ) : null}
       </div>
       <ul className="divide-y rounded-xl border">
         {funds.map(({ envelope, balance }) => {
           const target = envelope.targetAmount;
-          const percent = target === null ? null : percentOfTotal(balance, target);
+          const percent = target === null ? null : percentOfTotal(balance.saved, target);
+          const planText = fundPlanText(balance);
           return (
             <li key={envelope.id}>
               <Link
@@ -55,10 +52,10 @@ export function FundsScreen({ month, funds }: FundsScreenProps): ReactElement {
                   <span
                     className={cn(
                       "ml-auto font-semibold tabular-nums",
-                      balance < 0 && "text-destructive",
+                      balance.saved < 0 && "text-destructive",
                     )}
                   >
-                    {formatVnd(balance)}
+                    {formatVnd(balance.saved)}
                   </span>
                   <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
                 </span>
@@ -73,6 +70,9 @@ export function FundsScreen({ month, funds }: FundsScreenProps): ReactElement {
                   </span>
                   <span>Nhận {String(envelope.pourPct).replace(".", ",")}% tiền dư</span>
                 </span>
+                {planText === null ? null : (
+                  <span className="text-xs text-muted-foreground tabular-nums">{planText}</span>
+                )}
               </Link>
             </li>
           );

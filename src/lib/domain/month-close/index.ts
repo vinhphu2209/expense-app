@@ -1,3 +1,4 @@
+export { type FundBalance, fundBalance } from "./fund-balance";
 export {
   type CloseMonthInput,
   CloseMonthSchema,

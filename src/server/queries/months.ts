@@ -12,6 +12,8 @@ import {
   type SurplusOption,
   toRegularResult,
   toVnd,
+  type Vnd,
+  ZERO_VND,
 } from "@/lib/domain";
 
 import { unwrap } from "../errors";
@@ -47,12 +49,35 @@ export async function getActiveMonth(supabase: SessionClient, now: Date): Promis
   return open !== null && open > current ? open : current;
 }
 
+/**
+ * What every envelope is planned to get in the months up to `month` that are not closed. For a fund
+ * these contributions are not made yet (ADR-0027).
+ */
+export async function getPlanned(
+  supabase: SessionClient,
+  month: MonthKey,
+): Promise<Map<string, Vnd>> {
+  const months = unwrap(
+    await supabase
+      .from("budget_months")
+      .select("budget_lines(envelope_id, assigned_amount)")
+      .is("closed_at", null)
+      .lte("month", month),
+  );
+  const planned = new Map<string, Vnd>();
+  for (const line of months.flatMap((row) => row.budget_lines)) {
+    const before = planned.get(line.envelope_id) ?? ZERO_VND;
+    planned.set(line.envelope_id, addVnd(before, toVnd(line.assigned_amount)));
+  }
+  return planned;
+}
+
 /** Budget, spending and balances of a month; null when the month has no budget. */
 export async function getMonthOverview(
   supabase: SessionClient,
   month: MonthKey,
 ): Promise<MonthOverview | null> {
-  const [monthRows, laterClosed, numbers, funds] = await Promise.all([
+  const [monthRows, laterClosed, numbers, funds, planned] = await Promise.all([
     supabase
       .from("budget_months")
       .select("id, income_planned, carried_in, closed_at, closed_net, closed_uncovered")
@@ -68,6 +93,7 @@ export async function getMonthOverview(
       .select("envelope_id, assigned, spent, moved")
       .eq("month", month),
     supabase.rpc("fn_fund_balances", { p_month: month }),
+    getPlanned(supabase, month),
   ]);
   const budget = unwrap(monthRows)[0];
   if (!budget) return null;
@@ -105,6 +131,7 @@ export async function getMonthOverview(
         spent,
         moved,
         available: balanceById.get(envelopeId ?? "") ?? addVnd(subVnd(assigned, spent), moved),
+        planned: balanceById.has(envelopeId ?? "") ? (planned.get(envelopeId ?? "") ?? 0) : 0,
       };
     }),
   });

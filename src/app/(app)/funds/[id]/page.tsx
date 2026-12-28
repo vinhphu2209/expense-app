@@ -24,7 +24,6 @@ export default async function FundPage({
     <FundDetailScreen
       envelope={fund.envelope}
       balance={fund.balance}
-      month={month}
       history={history}
       onSetBalance={setFundBalance}
     />

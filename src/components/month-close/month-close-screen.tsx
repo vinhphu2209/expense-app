@@ -51,6 +51,8 @@ export type MonthCloseScreenProps = {
   shortCount: number;
   numbers: Pick<MonthCloseInput, "regular" | "funds" | "carriedIn">;
   envelopes: Envelope[];
+  /** Fund contributions that this close makes. */
+  planned: ReadonlyMap<string, Vnd>;
   /** What every envelope has to spend next month. */
   budgets: ReadonlyMap<string, Vnd>;
   defaults: { surplus: SurplusOption; overspend: OverspendPreset | null };
@@ -63,6 +65,7 @@ export function MonthCloseScreen({
   shortCount,
   numbers,
   envelopes,
+  planned,
   budgets,
   defaults,
   onClose,
@@ -183,6 +186,7 @@ export function MonthCloseScreen({
           plan={plan}
           envelopes={envelopes}
           budgets={budgets}
+          planned={planned}
           isCombined={isCombined}
         />
       ) : (

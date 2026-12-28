@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   type ActionResult,
   addVnd,
+  fundBalance,
   type FundSettingsInput,
   FundSettingsInputSchema,
   negateVnd,
@@ -13,10 +14,11 @@ import {
   SetBalanceSchema,
   subVnd,
   toVnd,
+  ZERO_VND,
 } from "@/lib/domain";
 
 import { fail, toErrorCode, toResult } from "../errors";
-import { getActiveMonth } from "../queries/months";
+import { getActiveMonth, getPlanned } from "../queries/months";
 import { getSession } from "../session";
 
 import "server-only";
@@ -41,7 +43,10 @@ export async function saveFundSettings(input: FundSettingsInput[]): Promise<Acti
   return toResult(results.find((result) => result.error)?.error ?? null);
 }
 
-/** Brings a fund to a balance with a manual movement in the active month; history stays intact. */
+/**
+ * Brings a fund to a balance with a manual movement in the active month; history stays intact. The
+ * balance is what is saved: contributions that are only planned come on top of it.
+ */
 export async function setFundBalance(input: SetBalanceInput): Promise<ActionResult> {
   const parsed = SetBalanceSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
@@ -50,12 +55,18 @@ export async function setFundBalance(input: SetBalanceInput): Promise<ActionResu
 
   const { id, balance } = parsed.data;
   const month = await getActiveMonth(session.supabase, new Date());
-  const funds = await session.supabase.rpc("fn_fund_balances", { p_month: month });
+  const [funds, plans] = await Promise.all([
+    session.supabase.rpc("fn_fund_balances", { p_month: month }),
+    getPlanned(session.supabase, month),
+  ]);
   if (funds.error) return fail(toErrorCode(funds.error));
   const fund = funds.data.find((row) => row.envelope_id === id);
   if (!fund) return fail("not_found");
 
-  const change = subVnd(balance, toVnd(fund.balance));
+  const { total, saved, planned } = fundBalance(toVnd(fund.balance), plans.get(id) ?? ZERO_VND);
+  // The number on the screen was right: a plan that is partly used stays as it is.
+  if (balance === saved) return { ok: true, data: null };
+  const change = subVnd(addVnd(balance, planned), total);
   if (change === 0) return { ok: true, data: null };
   const { error } = await session.supabase.from("envelope_movements").insert({
     month,
