@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Fixed
+
+- Backups also contain the data of calo-app, which uses the same database.
+
 ## [0.8.0] - 2026-12-28
 
 ### Changed
