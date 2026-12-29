@@ -20,14 +20,16 @@ docker run --rm --network host --tmpfs /dump:mode=700 \
     apk add --no-cache --quiet postgresql17-client age >&2
     cd /dump
 
-    # Our own tables and the list of applied migrations.
-    pg_dump "$BACKUP_DB_URL" --format=custom --schema=public --schema=supabase_migrations --file=app.dump
+    # Our own tables, the list of applied migrations, and the schema of calo-app, which shares the
+    # production project. pg_dump skips a schema that does not exist, as long as another one matches.
+    pg_dump "$BACKUP_DB_URL" --format=custom --schema=public --schema=supabase_migrations --schema=calo --file=app.dump
     # The sign-in user: every row of ours points to it. Supabase owns these tables, so data only.
     pg_dump "$BACKUP_DB_URL" --format=custom --data-only --table=auth.users --table=auth.identities --file=auth.dump
 
     # A dump that cannot be read back is not a backup.
-    pg_restore --list app.dump >/dev/null
+    pg_restore --list app.dump >app.list
     pg_restore --list auth.dump | grep -q "TABLE DATA auth users"
+    if grep -q " SCHEMA - calo " app.list; then echo "With the schema calo" >&2; else echo "Without the schema calo: the database does not have it" >&2; fi
 
     tar -c app.dump auth.dump | age --encrypt --recipient "$BACKUP_AGE_RECIPIENT"
   ' >"$partial"

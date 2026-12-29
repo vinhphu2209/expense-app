@@ -123,6 +123,7 @@ Why it is split this way: [ADR-0021](../adr/0021-production-access-with-least-pr
 The Supabase free tier has no point-in-time recovery, so we take our own backups:
 
 - `backup.yml` runs nightly, and `deploy-prod.yml` takes a backup before each production migration. Both use `scripts/backup-database.sh`.
+- The backup includes the schema `calo` when the database has it: calo-app shares the project `expense-prod`. The log says whether it is in the backup. Both logins can read it without a new grant: `backup_reader` through `pg_read_all_data` and `bypassrls`, `postgres` as a member of `calo_owner`. A login that cannot read it makes the backup fail; the schema is never left out silently.
 - The dump is **encrypted** (`age`) for Phú's public key before it leaves the runner. Workflow artifacts in a public repo are downloadable by others, so an unencrypted dump would leak personal finance data.
 - Retention: 14 days of artifacts. Phú also downloads a monthly copy to personal storage.
 - Restore procedure and test log: [restore-backup.md](restore-backup.md).
