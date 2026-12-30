@@ -58,4 +58,12 @@ describe("PWA manifest and icons", () => {
     const svgPath = path.resolve(process.cwd(), "public/icons/icon.svg");
     expect(fs.existsSync(svgPath)).toBe(true);
   });
+
+  it("provides a favicon with the sizes browsers use in tabs", () => {
+    const ico = fs.readFileSync(path.resolve(process.cwd(), "src/app/favicon.ico"));
+    const count = ico.readUInt16LE(4);
+    const sizes = Array.from({ length: count }, (_, index) => ico.readUInt8(6 + 16 * index));
+
+    expect(sizes).toEqual([16, 32, 48]);
+  });
 });

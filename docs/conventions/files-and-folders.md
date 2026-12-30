@@ -30,6 +30,7 @@ expense-app/
 │   └── screens/                   # UI screenshots (seed data only)
 ├── public/
 │   └── icons/                     # PWA icons, apple-touch-icon
+├── scripts/                       # Maintenance and CI scripts
 ├── src/
 │   ├── app/                       # Next.js App Router (routes only, thin)
 │   │   ├── (auth)/                # Unauthenticated routes: login, callback
@@ -98,7 +99,7 @@ Both agents may edit every path ([ADR-0019](../adr/0019-agents-are-peers.md)). T
 | Root meta files | UPPERCASE by convention | `README.md`, `CHANGELOG.md`, `AGENTS.md` |
 | ADRs | `NNNN-<kebab-title>.md` | `0004-money-as-integer-vnd.md` |
 | Screenshots | `docs/screens/<plan-id>-<screen>-<state>.png` | `P1-03-quick-add-empty.png` |
-| Icons | `public/icons/icon-<size>.png`, `apple-touch-icon.png` | `icon-512.png` |
+| Icons | `public/icons/icon-<size>.png`, `apple-touch-icon.png`. Generated: edit `icon.svg`, then run `pnpm exec node scripts/generate-icons.mjs` | `icon-512.png` |
 | Env vars | `SCREAMING_SNAKE_CASE`; `NEXT_PUBLIC_` **only** for values safe in the browser | `SUPABASE_SECRET_KEY` |
 
 General rules:
