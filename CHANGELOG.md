@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
 ### Changed
 
 - New app icon: an open envelope with a gold coin. On iPhone, remove the app from the Home Screen and add it again to see it.
