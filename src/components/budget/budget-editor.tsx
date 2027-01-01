@@ -17,8 +17,8 @@ import {
   type MonthOverview,
   type SaveBudgetInput,
   subVnd,
-  sumPct,
   sumVnd,
+  totalPct,
   type Vnd,
   ZERO_VND,
 } from "@/lib/domain";
@@ -54,9 +54,7 @@ export function BudgetEditor({
   const plannedIncome = income ?? ZERO_VND;
   const assigned = sumVnd(lines.map((line) => assignedAmount(plannedIncome, line)));
   const rest = subVnd(plannedIncome, assigned);
-  // Percentages of typed amounts are rounded, so a complete budget can be 0.01 off.
-  const isComplete = plannedIncome > 0 && rest === 0;
-  const total = isComplete ? 100 : sumPct(lines.map((line) => assignedPct(plannedIncome, line)));
+  const total = totalPct(plannedIncome, lines);
   const change = (envelopeId: string, values: Partial<Line>) => {
     setLines((current) =>
       current.map((line) => (line.envelopeId === envelopeId ? { ...line, ...values } : line)),

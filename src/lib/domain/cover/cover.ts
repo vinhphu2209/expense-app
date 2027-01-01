@@ -42,8 +42,8 @@ export function listShortItems(
 }
 
 /**
- * What every envelope gets next month: the planned budget, or this month's percentage, because an
- * override is not copied to the next month.
+ * What every envelope gets next month: the planned budget, or this month's percentage, because a
+ * typed amount is copied to the next month only as its percentage.
  */
 export function nextContributions(
   thisMonth: Pick<MonthOverview, "income" | "lines">,

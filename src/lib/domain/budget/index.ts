@@ -4,4 +4,5 @@ export {
   BudgetLineInputSchema,
   type SaveBudgetInput,
   SaveBudgetSchema,
+  totalPct,
 } from "./budget";

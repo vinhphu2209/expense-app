@@ -1,6 +1,14 @@
 import { z } from "zod";
 
-import { pctFromVnd, pctOfVnd, PctSchema, type Vnd, VndPlannedSchema } from "../money";
+import {
+  pctFromVnd,
+  pctOfVnd,
+  PctSchema,
+  sumPct,
+  sumVnd,
+  type Vnd,
+  VndPlannedSchema,
+} from "../money";
 import { MonthKeySchema } from "../time";
 
 /** `overrideAmount` replaces the computed amount, and `pct` then follows it (plan §3.4). */
@@ -22,19 +30,30 @@ export const SaveBudgetSchema = z
   });
 export type SaveBudgetInput = z.input<typeof SaveBudgetSchema>;
 
+type PlannedLine = { pct: number; overrideAmount: Vnd | null };
+
 /** Planned amount of one envelope: the override, or the income share rounded to thousands. */
-export function assignedAmount(
-  income: Vnd,
-  line: { pct: number; overrideAmount: Vnd | null },
-): Vnd {
+export function assignedAmount(income: Vnd, line: PlannedLine): Vnd {
   return line.overrideAmount ?? pctOfVnd(income, line.pct);
 }
 
-/** Percentage of one envelope: the share of a typed amount, or `pct` when there is no income. */
-export function assignedPct(
-  income: Vnd,
-  line: { pct: number; overrideAmount: Vnd | null },
-): number {
+/** The share of a typed amount, or `pct` when nothing was typed or there is no income. */
+function shareOfIncome(income: Vnd, line: PlannedLine): number {
   if (line.overrideAmount === null) return line.pct;
   return pctFromVnd(line.overrideAmount, income) ?? line.pct;
+}
+
+/** Percentage of one envelope as it is shown and saved: at most 100, as the database requires. */
+export function assignedPct(income: Vnd, line: PlannedLine): number {
+  return Math.min(shareOfIncome(income, line), 100);
+}
+
+/**
+ * Percentage of the income that is planned, above 100 when it is too much. Exactly 100 when the
+ * amounts add up to the income, although the rounded percentages may not.
+ */
+export function totalPct(income: Vnd, lines: readonly PlannedLine[]): number {
+  const assigned = sumVnd(lines.map((line) => assignedAmount(income, line)));
+  if (income > 0 && assigned === income) return 100;
+  return sumPct(lines.map((line) => shareOfIncome(income, line)));
 }

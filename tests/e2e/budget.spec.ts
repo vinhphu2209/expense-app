@@ -154,6 +154,12 @@ test("keeps the percentage and the amount of a budget line in step", async ({
   await amount.fill("");
   await expect(pct).toHaveValue("12,5");
 
+  // More than the income in one envelope is not hidden by the limit of 100%.
+  await amount.fill("30000000");
+  await page.getByLabel("Số tiền Emergency").fill("0");
+  await expect(pct).toHaveValue("100");
+  await expect(page.getByText("Tổng 150% (nên là 100%)")).toBeVisible();
+
   // Rounded percentages add up to 100,01%, but the amounts add up to the income.
   await income.fill("30000000");
   await amount.fill("3703500");

@@ -98,7 +98,9 @@ describe("percentages", () => {
 
   it("gives a valid share for extreme amounts", () => {
     expect(pctFromVnd(toVnd(1), toVnd(0))).toBeNull();
-    expect(pctFromVnd(toVnd(30_000_000), toVnd(20_000_000))).toBe(100);
+    expect(pctFromVnd(toVnd(30_000_000), toVnd(20_000_000))).toBe(150);
+    expect(pctFromVnd(toVnd(1_000), toVnd(20_000_000))).toBe(0.01);
+    expect(() => pctFromVnd(toVnd(-1), toVnd(1))).toThrow(RangeError);
     expect(pctFromVnd(toVnd(Number.MAX_SAFE_INTEGER), toVnd(Number.MAX_SAFE_INTEGER))).toBe(100);
     for (let part = 0; part <= 700; part++) {
       expect(PctSchema.safeParse(pctFromVnd(toVnd(part), toVnd(700))).success).toBe(true);
