@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import {
   type ActionResult,
   assignedAmount,
+  assignedPct,
   type CloseMonthInput,
   CloseMonthSchema,
   isCurrentOrNextMonth,
@@ -38,7 +39,7 @@ export async function saveBudget(input: SaveBudgetInput): Promise<ActionResult> 
     p_income: income,
     p_lines: lines.map((line) => ({
       envelope_id: line.envelopeId,
-      pct: line.pct,
+      pct: assignedPct(income, line),
       assigned_amount: assignedAmount(income, line),
       is_override: line.overrideAmount !== null,
     })),

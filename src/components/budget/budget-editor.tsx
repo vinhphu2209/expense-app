@@ -11,13 +11,14 @@ import { useAction } from "@/hooks/use-action";
 import {
   type ActionResult,
   assignedAmount,
+  assignedPct,
   type Envelope,
   formatVnd,
   type MonthOverview,
   type SaveBudgetInput,
   subVnd,
-  sumPct,
   sumVnd,
+  totalPct,
   type Vnd,
   ZERO_VND,
 } from "@/lib/domain";
@@ -51,9 +52,9 @@ export function BudgetEditor({
     }),
   );
   const plannedIncome = income ?? ZERO_VND;
-  const total = sumPct(lines.map((line) => line.pct));
   const assigned = sumVnd(lines.map((line) => assignedAmount(plannedIncome, line)));
   const rest = subVnd(plannedIncome, assigned);
+  const total = totalPct(plannedIncome, lines);
   const change = (envelopeId: string, values: Partial<Line>) => {
     setLines((current) =>
       current.map((line) => (line.envelopeId === envelopeId ? { ...line, ...values } : line)),
@@ -80,7 +81,7 @@ export function BudgetEditor({
         <AmountInput id="income" value={income} onChange={setIncome} placeholder="0" />
       </div>
       <p className="text-sm text-muted-foreground">
-        Số tiền tự tính theo phần trăm. Gõ số tiền nếu muốn đặt khác, xóa đi để tính lại.
+        Gõ phần trăm hoặc số tiền, ô còn lại tự tính theo thu nhập.
       </p>
       <ul className="divide-y rounded-xl border">
         {envelopes.map((envelope, index) => {
@@ -97,9 +98,9 @@ export function BudgetEditor({
               <PctInput
                 className="w-18"
                 aria-label={`Phần trăm ${envelope.name}`}
-                value={line.pct}
+                value={assignedPct(plannedIncome, line)}
                 onChange={(pct) => {
-                  change(envelope.id, { pct });
+                  change(envelope.id, { pct, overrideAmount: null });
                 }}
               />
               <span aria-hidden className="text-sm">

@@ -120,3 +120,65 @@ test("does not say what can be spent in a closed month", async ({ signedInPage: 
   await expect(page.getByText(/Tháng này đã đóng/)).toBeVisible();
   await expect(overview(page).getByText(/Còn được chi|Còn dư/)).toHaveCount(0);
 });
+
+test("keeps the percentage and the amount of a budget line in step", async ({
+  signedInPage: page,
+  user,
+}) => {
+  await addMonth(user);
+  await page.goto("/budget");
+  const edit = page.getByRole("button", { name: "Sửa ngân sách" });
+  const pct = page.getByLabel("Phần trăm Home");
+  const amount = page.getByLabel("Số tiền Home");
+  const income = page.getByLabel("Thu nhập thực nhận");
+  await edit.click();
+  await expect(pct).toHaveValue("70");
+
+  // Amount → percentage, also when the income changes.
+  await amount.fill("3333000");
+  await expect(pct).toHaveValue("33,33");
+  await income.fill("20000000");
+  await expect(amount).toHaveValue("3.333.000");
+  await expect(pct).toHaveValue("16,67");
+
+  // Percentage → amount, replacing the typed one; a half-typed percentage is left alone.
+  await pct.fill("12,");
+  await expect(pct).toHaveValue("12,");
+  await pct.fill("12,5");
+  await expect(amount).toHaveValue("");
+  await expect(amount).toHaveAttribute("placeholder", "2.500.000");
+
+  // Clearing a typed amount brings the percentage back.
+  await amount.fill("5000000");
+  await expect(pct).toHaveValue("25");
+  await amount.fill("");
+  await expect(pct).toHaveValue("12,5");
+
+  // More than the income in one envelope is not hidden by the limit of 100%.
+  await amount.fill("30000000");
+  await page.getByLabel("Số tiền Emergency").fill("0");
+  await expect(pct).toHaveValue("100");
+  await expect(page.getByText("Tổng 150% (nên là 100%)")).toBeVisible();
+
+  // Rounded percentages add up to 100,01%, but the amounts add up to the income.
+  await income.fill("30000000");
+  await amount.fill("3703500");
+  await page.getByLabel("Số tiền Emergency").fill("26296500");
+  await expect(pct).toHaveValue("12,35");
+  await expect(page.getByLabel("Phần trăm Emergency")).toHaveValue("87,66");
+  await expect(page.getByText("Tổng 100%", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Lưu", exact: true }).click();
+  await edit.click();
+  await expect(amount).toHaveValue("3.703.500");
+  await expect(pct).toHaveValue("12,35");
+
+  const client = await signInTestUser(readLocalSupabase(), user);
+  const { data } = await client
+    .from("budget_lines")
+    .select("pct, assigned_amount, envelopes!inner(name)")
+    .eq("envelopes.name", "Home")
+    .single()
+    .throwOnError();
+  expect(data).toMatchObject({ pct: 12.35, assigned_amount: 3_703_500 });
+});
