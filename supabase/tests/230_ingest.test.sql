@@ -153,18 +153,19 @@ select throws_ok(
 reset role;
 update public.accounts set archived_at = null where id = 'a0000000-0000-0000-0000-000000000001';
 
--- Months are in Vietnam time, also right before and after midnight.
+-- Months are in Vietnam time, also right before and after midnight. Months long past: the expenses
+-- above without a date are in the current one.
 set local role anon;
 select lives_ok(
-  $$ select public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000007', 11000, '2027-01-31T16:30:00Z', 'Food', null, null),
-            public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000008', 22000, '2027-01-31T17:30:00Z', 'Food', null, null) $$,
+  $$ select public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000007', 11000, '2026-01-31T16:30:00Z', 'Food', null, null),
+            public.fn_ingest_expense('token-a', 'c0000000-0000-0000-0000-000000000008', 22000, '2026-01-31T17:30:00Z', 'Food', null, null) $$,
   'expenses around the end of a month are saved'
 );
 reset role;
 select results_eq(
   $$ select month, spent::bigint from public.v_envelope_month
-      where user_id = '11111111-1111-1111-1111-111111111111' and month > '2027-01-01'::date - 1 order by month $$,
-  $$ values ('2027-01-01'::date, 11000::bigint), ('2027-02-01'::date, 22000::bigint) $$,
+      where user_id = '11111111-1111-1111-1111-111111111111' and month < '2026-03-01' order by month $$,
+  $$ values ('2026-01-01'::date, 11000::bigint), ('2026-02-01'::date, 22000::bigint) $$,
   '23:30 is in the old month and 00:30 in the new one'
 );
 
