@@ -21,7 +21,7 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0015](0015-two-agents-with-ownership.md) | Split work between two AI agents by ownership boundaries | Superseded by 0019 | 2026-11-15 |
 | [0016](0016-claude-code-maintains-definition-files.md) | Claude Code maintains the definition files | Superseded by 0019 | 2026-11-15 |
 | [0017](0017-claude-code-as-tech-lead.md) | Claude Code acts as tech lead (approves plans, merges PRs) | Superseded by 0019 | 2026-11-15 |
-| [0018](0018-user-chosen-month-close-options.md) | Let the user choose how a month is closed | Accepted (amended by 0025) | 2026-12-24 |
+| [0018](0018-user-chosen-month-close-options.md) | Let the user choose how a month is closed | Accepted (amended by 0025, 0028) | 2026-12-24 |
 | [0019](0019-agents-are-peers.md) | Claude Code and Antigravity work as peers | Accepted (amended by 0022) | 2026-12-24 |
 | [0020](0020-email-and-password-sign-in.md) | Sign in with email and password | Accepted | 2026-12-24 |
 | [0021](0021-production-access-with-least-privilege.md) | Give each production workflow the least access it needs | Accepted (amended by 0022) | 2026-12-24 |
@@ -31,3 +31,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0025](0025-cover-overspending-before-closing.md) | Close a month only when its overspending is covered | Accepted | 2026-12-25 |
 | [0026](0026-combine-ways-to-cover-overspending.md) | Combine several ways to cover overspending | Accepted | 2026-12-25 |
 | [0027](0027-contributions-count-at-month-close.md) | Count a fund contribution only when its month is closed | Accepted | 2026-12-28 |
+| [0028](0028-refill-funds-below-zero-first.md) | Let a surplus refill funds below zero first | Accepted | 2027-01-01 |

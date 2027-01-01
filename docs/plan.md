@@ -126,6 +126,17 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 | `keep_pouring` (default, as in the budget file) | The target is only shown as progress |
 | `redistribute` | A fund is filled up to its target; the rest goes to the other funds by their percentages. If every fund is full, the rest stays unassigned |
 
+When there is a shortfall to refill, the user also chooses ([ADR-0028](adr/0028-refill-funds-below-zero-first.md)). Both choices combine freely:
+
+| Option | Effect |
+| --- | --- |
+| `by_percentage` (default) | Balances below zero make no difference |
+| `refill_first` | Funds below zero are brought to zero first; the rest is poured as above, also into the refilled funds |
+
+- A surplus smaller than the total shortfall goes only to the funds below zero, in proportion to how far each is below zero.
+- The part of a shortfall that a plan pays back (see below), or has paid back in later months, is not refilled. What goes beyond the plan is.
+- Archived funds below zero are refilled too, but get no share of the rest.
+
 **Overspend (`net < 0`)**: the user chooses in the wizard:
 
 | Option | Effect |
@@ -147,7 +158,7 @@ A combination has any number of parts, which add up to exactly the overspend: fr
 - A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, budget cuts and all installments of its loans included, then it can be closed again.
 
-**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
+**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions or a surplus refill it.
 
 **Paying back monthly:** a shortfall that is too large for one month can be paid back in installments. A fund below zero stays below zero and gets a fixed amount every month; a regular envelope is first covered from a fund, and then pays that fund back. The user picks which envelope's budget pays, the total and the monthly amount. Each installment is a `manual` movement added when the budget of a month is created, starting with the next month; a month without a budget is skipped, and the last installment is only what is left. One shortfall has one running plan, and what was already paid back is not paid again. Stopping a plan keeps the installments up to the current month. Undoing a cover also ends its plans and takes back everything they paid.
 

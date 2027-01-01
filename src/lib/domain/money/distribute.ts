@@ -16,6 +16,8 @@ export type Distribution = {
   remainder: Vnd;
 };
 
+export type DistributionNeed = { id: string; need: Vnd };
+
 /** Largest-remainder split: whole đồng that add up to exactly `amount`. */
 function splitExactly(amount: Vnd, weights: readonly number[]): Vnd[] {
   const total = BigInt(weights.reduce((sum, weight) => sum + weight, 0));
@@ -70,4 +72,24 @@ export function distributeVnd(amount: Vnd, targets: readonly DistributionTarget[
 
   const result = targets.map(({ id }) => ({ id, amount: taken.get(id) ?? ZERO_VND }));
   return { shares: result, remainder: subVnd(amount, sumVnd(result.map((share) => share.amount))) };
+}
+
+/**
+ * Gives every target what it needs. When there is too little for all, each gets the same part of its
+ * need. No target gets more than it needs.
+ *
+ * @example distributeByNeed(toVnd(100), [{ id: "a", need: toVnd(300) }, { id: "b", need: toVnd(100) }])
+ * // a: 75, b: 25, remainder: 0
+ */
+export function distributeByNeed(amount: Vnd, targets: readonly DistributionNeed[]): Distribution {
+  if (amount < 0 || targets.some((target) => target.need < 0)) {
+    throw new RangeError("distributeByNeed needs non-negative amounts");
+  }
+  const needs = targets.map((target) => target.need);
+  const total = sumVnd(needs);
+  const given = amount < total ? splitExactly(amount, needs) : needs;
+  return {
+    shares: targets.map(({ id }, index) => ({ id, amount: given[index] ?? ZERO_VND })),
+    remainder: subVnd(amount, sumVnd(given)),
+  };
 }

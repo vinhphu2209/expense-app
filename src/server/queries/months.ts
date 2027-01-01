@@ -8,10 +8,13 @@ import {
   type MonthOverview,
   MonthOverviewSchema,
   type OverspendPreset,
+  type Repayment,
+  type ShortfallOption,
   subVnd,
   type SurplusOption,
   toRegularResult,
   toVnd,
+  unplannedShortfall,
   type Vnd,
   ZERO_VND,
 } from "@/lib/domain";
@@ -141,6 +144,7 @@ export async function getMonthOverview(
 export function toCloseInput(
   overview: MonthOverview,
   envelopes: readonly Envelope[],
+  repayments: readonly Repayment[],
 ): Pick<MonthCloseInput, "regular" | "funds" | "carriedIn"> {
   const envelopeById = new Map(envelopes.map((envelope) => [envelope.id, envelope]));
   const isFund = (id: string) => envelopeById.get(id)?.isFund === true;
@@ -153,26 +157,32 @@ export function toCloseInput(
       return {
         envelopeId: envelope.id,
         balance: line.available,
+        shortfall: unplannedShortfall(envelope.id, line.available, repayments),
         targetAmount: envelope.targetAmount,
-        // An archived fund keeps its balance but receives and gives nothing.
+        // An archived fund has no share and gives nothing. Only a shortfall can still be refilled.
         pourPct: envelope.isArchived ? 0 : envelope.pourPct,
       };
     }),
   };
 }
 
-export type CloseDefaults = { surplus: SurplusOption; overspend: OverspendPreset | null };
+export type CloseDefaults = {
+  surplus: SurplusOption;
+  shortfall: ShortfallOption;
+  overspend: OverspendPreset | null;
+};
 
 /** The choices of the last month close, preselected next time (plan §3.5). */
 export async function getCloseDefaults(supabase: SessionClient): Promise<CloseDefaults> {
   const rows = unwrap(
     await supabase
       .from("settings")
-      .select("close_surplus, close_overspend, close_overspend_fund_id"),
+      .select("close_surplus, close_shortfall, close_overspend, close_overspend_fund_id"),
   );
   const row = rows[0];
   return {
     surplus: row?.close_surplus ?? "keep_pouring",
+    shortfall: row?.close_shortfall ?? "by_percentage",
     overspend: toOverspend(row?.close_overspend ?? null, row?.close_overspend_fund_id ?? null),
   };
 }

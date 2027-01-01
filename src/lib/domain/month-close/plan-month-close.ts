@@ -1,5 +1,6 @@
 import {
   addVnd,
+  distributeByNeed,
   distributeVnd,
   minVnd,
   negateVnd,
@@ -9,7 +10,13 @@ import {
   type Vnd,
   ZERO_VND,
 } from "../money";
-import type { OverspendChoice, OverspendPart, OverspendPreset, SurplusOption } from "./options";
+import type {
+  OverspendChoice,
+  OverspendPart,
+  OverspendPreset,
+  ShortfallOption,
+  SurplusOption,
+} from "./options";
 import type { EnvelopeMonth } from "./overview";
 
 /** `assigned` includes money moved in or out by hand. */
@@ -19,6 +26,8 @@ export type FundState = {
   envelopeId: string;
   /** Balance at month end, including this month's contribution and spending. */
   balance: Vnd;
+  /** The part below zero that no repayment plan pays (zero or more): what `refill_first` refills. */
+  shortfall: Vnd;
   targetAmount: Vnd | null;
   pourPct: number;
 };
@@ -29,6 +38,7 @@ export type MonthCloseInput = {
   /** Overspend that the previous month pushed into this one (zero or more). */
   carriedIn: Vnd;
   surplus: SurplusOption;
+  shortfall: ShortfallOption;
   /** How the overspend is covered; not used when there is none. */
   overspend: readonly OverspendPart[];
 };
@@ -78,21 +88,33 @@ export function isReadyToClose(plan: MonthClosePlan): boolean {
   return plan.uncovered === 0 && plan.funds.every((fund) => fund.change >= 0 || fund.after >= 0);
 }
 
-function pourSurplus(net: Vnd, { funds, surplus }: MonthCloseInput): MonthClosePlan {
-  const { shares, remainder } = distributeVnd(
+function pourSurplus(net: Vnd, { funds, surplus, shortfall }: MonthCloseInput): MonthClosePlan {
+  const refill = distributeByNeed(
     net,
+    funds.map((fund) => ({
+      id: fund.envelopeId,
+      need: shortfall === "refill_first" ? fund.shortfall : ZERO_VND,
+    })),
+  );
+  const refilled = new Map(refill.shares.map((share) => [share.id, share.amount]));
+  const refillOf = (id: string): Vnd => refilled.get(id) ?? ZERO_VND;
+  const { shares, remainder } = distributeVnd(
+    refill.remainder,
     funds.map((fund) => ({
       id: fund.envelopeId,
       pct: fund.pourPct,
       cap:
         surplus === "redistribute" && fund.targetAmount !== null
-          ? positiveVnd(subVnd(fund.targetAmount, fund.balance))
+          ? positiveVnd(subVnd(fund.targetAmount, addVnd(fund.balance, refillOf(fund.envelopeId))))
           : null,
     })),
   );
   return {
     net,
-    funds: changeFunds(funds, new Map(shares.map((s) => [s.id, s.amount]))),
+    funds: changeFunds(
+      funds,
+      new Map(shares.map(({ id, amount }) => [id, addVnd(refillOf(id), amount)])),
+    ),
     unassigned: remainder,
     uncovered: ZERO_VND,
     carriedOut: ZERO_VND,

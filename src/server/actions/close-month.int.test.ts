@@ -85,6 +85,7 @@ async function input(
   return {
     month,
     surplus: "keep_pouring",
+    shortfall: "by_percentage",
     overspend,
     choice,
     expectedNet: -1_000_000,

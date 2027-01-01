@@ -6,6 +6,10 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+### Added
+
+- When a month closes with a surplus and a fund is below zero, the surplus can refill that fund first. The rest is divided by percentage as before. Dividing everything by percentage stays the default.
+
 ### Changed
 
 - The budget page shows how much of the spending came from funds, and says when funds spent more than they get this month. Before, it could show money left over in a month that was over its income, without saying why.

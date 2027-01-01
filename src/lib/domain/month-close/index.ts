@@ -7,6 +7,8 @@ export {
   type OverspendPart,
   OverspendPartSchema,
   type OverspendPreset,
+  type ShortfallOption,
+  ShortfallOptionSchema,
   type SurplusOption,
   SurplusOptionSchema,
 } from "./options";
