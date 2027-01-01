@@ -4,6 +4,7 @@ import {
   distributeVnd,
   formatVnd,
   parseVnd,
+  pctFromVnd,
   pctOfVnd,
   PctSchema,
   percentOfTotal,
@@ -85,6 +86,25 @@ describe("percentages", () => {
     expect(pctOfVnd(toVnd(9_000_000_000_000_000), 33.33)).toBe(2_999_700_000_000_000);
     expect(sumPct([0.1, 0.2])).toBe(0.3);
     expect(sumPct([33.33, 66.67])).toBe(100);
+  });
+
+  it("gives the share of a total, rounded half up to two decimals", () => {
+    expect(pctFromVnd(toVnd(3_000_000), toVnd(20_000_000))).toBe(15);
+    expect(pctFromVnd(toVnd(1_000_000), toVnd(3_000_000))).toBe(33.33);
+    expect(pctFromVnd(toVnd(2_000_000), toVnd(3_000_000))).toBe(66.67);
+    expect(pctFromVnd(toVnd(3_333_000), toVnd(20_000_000))).toBe(16.67);
+    expect(pctFromVnd(toVnd(0), toVnd(20_000_000))).toBe(0);
+  });
+
+  it("gives a valid share for extreme amounts", () => {
+    expect(pctFromVnd(toVnd(1), toVnd(0))).toBeNull();
+    expect(pctFromVnd(toVnd(30_000_000), toVnd(20_000_000))).toBe(150);
+    expect(pctFromVnd(toVnd(1_000), toVnd(20_000_000))).toBe(0.01);
+    expect(() => pctFromVnd(toVnd(-1), toVnd(1))).toThrow(RangeError);
+    expect(pctFromVnd(toVnd(Number.MAX_SAFE_INTEGER), toVnd(Number.MAX_SAFE_INTEGER))).toBe(100);
+    for (let part = 0; part <= 700; part++) {
+      expect(PctSchema.safeParse(pctFromVnd(toVnd(part), toVnd(700))).success).toBe(true);
+    }
   });
 
   it("accepts at most two decimals between 0 and 100", () => {

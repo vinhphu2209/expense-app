@@ -15,10 +15,18 @@ export type PctInputProps = {
   "aria-label": string;
 };
 
+const format = (value: number) => (value === 0 ? "" : String(value).replace(".", ","));
+const parse = (input: string) => PctSchema.safeParse(Number(input.replace(",", ".") || "0"));
+
 /** Percentage field from 0 to 100 with up to two decimals; accepts a comma or a dot. */
 export function PctInput({ value, onChange, className, ...props }: PctInputProps): ReactElement {
-  const [text, setText] = useState(value === 0 ? "" : String(value).replace(".", ","));
-  const parse = (input: string) => PctSchema.safeParse(Number(input.replace(",", ".") || "0"));
+  const [text, setText] = useState(() => format(value));
+  const [lastValue, setLastValue] = useState(value);
+  // The form can change the value too. What is being typed, such as "1,", stays as it is.
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (parse(text).data !== value) setText(format(value));
+  }
   const isValid = parse(text).success;
 
   // The form keeps the last valid value, so it must not be saved while this text is invalid.

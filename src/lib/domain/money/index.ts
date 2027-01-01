@@ -1,7 +1,7 @@
 export { distributeVnd, type Distribution, type DistributionTarget } from "./distribute";
 export { formatVnd } from "./format-vnd";
 export { parseVnd } from "./parse-vnd";
-export { pctOfVnd, PctSchema, sumPct } from "./pct";
+export { pctFromVnd, pctOfVnd, PctSchema, sumPct } from "./pct";
 export {
   addVnd,
   minVnd,

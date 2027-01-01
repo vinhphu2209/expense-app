@@ -26,3 +26,15 @@ export function pctOfVnd(amount: Vnd, pct: number): Vnd {
   const thousands = (BigInt(amount) * BigInt(toBasisPoints(pct)) + divisor / 2n) / divisor;
   return toVnd(Number(thousands * 1000n));
 }
+
+/**
+ * `part` as a percentage of `total`, rounded half up to two decimals: 1,000,000 of 3,000,000 is
+ * 33.33. Above 100 when `part` is the larger one; null when `total` is zero.
+ */
+export function pctFromVnd(part: Vnd, total: Vnd): number | null {
+  if (part < 0 || total < 0) throw new RangeError("pctFromVnd needs non-negative amounts");
+  if (total === 0) return null;
+  const divisor = 2n * BigInt(total);
+  const basisPoints = (2n * BigInt(part) * 10_000n + BigInt(total)) / divisor;
+  return Number(basisPoints) / 100;
+}
