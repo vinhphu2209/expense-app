@@ -27,7 +27,8 @@ let funds: { id: string; name: string; pour_pct: number }[];
 let billsId: string;
 const fundId = (name: string) => funds.find((fund) => fund.name === name)?.id ?? "";
 
-// A surplus of 1.000.000đ. Health is at −300.000đ. Study is at −100.000đ and is being paid back.
+// A surplus of 1.000.000đ. Health is at −300.000đ, Dating at −100.000đ and archived. Study is at
+// −200.000đ, of which a plan pays back 100.000đ.
 beforeAll(async () => {
   user = await createTestUser(local);
   supabase = await signInTestUser(local, user);
@@ -66,8 +67,24 @@ beforeAll(async () => {
   });
   await supabase
     .from("transactions")
-    .insert([spend("Health", 300_000), spend("Study", 100_000)])
+    .insert([spend("Health", 300_000), spend("Study", 200_000), spend("Dating", 100_000)])
     .throwOnError();
+  // Its share goes to Emergency, so that the shares still add up to 100%.
+  const dating = funds.find((fund) => fund.name === "Dating");
+  const emergency = funds.find((fund) => fund.name === "Emergency");
+  if (!dating || !emergency) throw new Error("The default funds are missing");
+  emergency.pour_pct += dating.pour_pct;
+  await supabase
+    .from("envelopes")
+    .update({ pour_pct: emergency.pour_pct })
+    .eq("id", emergency.id)
+    .throwOnError();
+  await supabase
+    .from("envelopes")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", dating.id)
+    .throwOnError();
+  dating.pour_pct = 0;
   const plan = await startRepayment({
     id: randomUUID(),
     month,
@@ -84,10 +101,10 @@ afterAll(async () => {
   if (user) await deleteTestUser(local, user.id);
 });
 
-/** What the screen sends: `poured` is divided by percentage, after `refilled` went to Health. */
+/** What the screen sends: `poured` is divided by percentage, after `refills` by fund name. */
 async function input(
   shortfall: CloseMonthInput["shortfall"],
-  refilled: number,
+  refills: Record<string, number>,
   poured: number,
 ): Promise<CloseMonthInput> {
   const { data } = await supabase.rpc("fn_fund_balances", { p_month: month }).throwOnError();
@@ -102,7 +119,7 @@ async function input(
       envelopeId: envelope_id,
       before: balance,
       change:
-        (envelope_id === fundId("Health") ? refilled : 0) +
+        (refills[funds.find((fund) => fund.id === envelope_id)?.name ?? ""] ?? 0) +
         (poured / 100) * (funds.find((fund) => fund.id === envelope_id)?.pour_pct ?? 0),
     })),
   };
@@ -114,10 +131,12 @@ async function balanceOf(name: string): Promise<number | undefined> {
 }
 
 describe("closeMonth with a surplus and funds below zero", () => {
+  const refills = { Health: 300_000, Dating: 100_000, Study: 100_000 };
+
   it("refuses changes that do not follow the chosen option", async () => {
     const wrong = [
-      await input("refill_first", 0, 1_000_000),
-      await input("by_percentage", 300_000, 700_000),
+      await input("refill_first", {}, 1_000_000),
+      await input("by_percentage", refills, 500_000),
     ];
     for (const close of wrong) {
       expect(await closeMonth(close)).toMatchObject({
@@ -129,20 +148,23 @@ describe("closeMonth with a surplus and funds below zero", () => {
 
   it("pours by percentage by default", async () => {
     expect(await getCloseDefaults(supabase)).toMatchObject({ shortfall: "by_percentage" });
-    expect(await closeMonth(await input("by_percentage", 0, 1_000_000))).toMatchObject({
+    expect(await closeMonth(await input("by_percentage", {}, 1_000_000))).toMatchObject({
       ok: true,
     });
     expect(await balanceOf("Health")).toBe(-200_000);
+    expect(await balanceOf("Dating")).toBe(-100_000);
     expect(await reopenMonth(month)).toMatchObject({ ok: true });
   });
 
-  it("refills first, leaves a repayment plan alone and remembers the choice", async () => {
-    expect(await closeMonth(await input("refill_first", 300_000, 700_000))).toMatchObject({
+  it("refills first, except what a plan pays back, and remembers the choice", async () => {
+    expect(await closeMonth(await input("refill_first", refills, 500_000))).toMatchObject({
       ok: true,
     });
-    expect(await balanceOf("Health")).toBe(70_000);
-    // Only its share of the rest: the installments bring it back to zero.
-    expect(await balanceOf("Study")).toBe(-30_000);
+    expect(await balanceOf("Health")).toBe(50_000);
+    // An archived fund gets no share of the rest.
+    expect(await balanceOf("Dating")).toBe(0);
+    // The installments pay the other 100.000đ; 50.000đ is its share of the rest.
+    expect(await balanceOf("Study")).toBe(-50_000);
     expect(await getCloseDefaults(supabase)).toMatchObject({
       surplus: "keep_pouring",
       shortfall: "refill_first",

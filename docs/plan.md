@@ -126,7 +126,7 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 | `keep_pouring` (default, as in the budget file) | The target is only shown as progress |
 | `redistribute` | A fund is filled up to its target; the rest goes to the other funds by their percentages. If every fund is full, the rest stays unassigned |
 
-When a fund is below zero, the user also chooses ([ADR-0028](adr/0028-refill-funds-below-zero-first.md)). Both choices combine freely:
+When there is a shortfall to refill, the user also chooses ([ADR-0028](adr/0028-refill-funds-below-zero-first.md)). Both choices combine freely:
 
 | Option | Effect |
 | --- | --- |
@@ -134,7 +134,8 @@ When a fund is below zero, the user also chooses ([ADR-0028](adr/0028-refill-fun
 | `refill_first` | Funds below zero are brought to zero first; the rest is poured as above, also into the refilled funds |
 
 - A surplus smaller than the total shortfall goes only to the funds below zero, in proportion to how far each is below zero.
-- A shortfall that a running plan pays back (see below) is left to that plan, and what later months already paid back is not refilled again.
+- The part of a shortfall that a plan pays back (see below), or has paid back in later months, is not refilled. What goes beyond the plan is.
+- Archived funds below zero are refilled too, but get no share of the rest.
 
 **Overspend (`net < 0`)**: the user chooses in the wizard:
 

@@ -18,7 +18,8 @@ drop function public.fn_close_month(date, bigint, jsonb, bigint, bigint, bigint,
 
 -- Only p_shortfall differs from 20261225170000_require_covered_overspend.sql. The choice is already
 -- part of p_changes; here it is only remembered. Null, also from callers that do not know it, keeps
--- the remembered choice.
+-- the remembered choice. SECURITY DEFINER because clients may not write close results or
+-- 'month_close' movements directly.
 create function public.fn_close_month(
   p_month date,
   p_expected_net bigint,

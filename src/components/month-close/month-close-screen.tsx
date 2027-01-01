@@ -98,7 +98,7 @@ export function MonthCloseScreen({
   const isOver = net < 0;
   const isCombined = isOver && choice?.kind === "combined";
   const canRefill = net > 0 && numbers.funds.some((fund) => fund.shortfall > 0);
-  // Below zero by more than what can be refilled: a repayment plan takes care of the difference.
+  // Below zero by more than what is refilled: the difference is, or was, paid back by a plan.
   const repaidFunds = numbers.funds
     .filter((fund) => fund.balance < 0 && fund.shortfall < negateVnd(fund.balance))
     .flatMap((fund) => envelopes.find(({ id }) => id === fund.envelopeId)?.name ?? []);
@@ -162,7 +162,7 @@ export function MonthCloseScreen({
           />
           {shortfall === "refill_first" && repaidFunds.length > 0 ? (
             <p className="text-sm text-muted-foreground">
-              Phần âm đang được trả góp thì không bù thêm: {repaidFunds.join(", ")}.
+              Phần âm đã có khoản trả góp thì không bù thêm: {repaidFunds.join(", ")}.
             </p>
           ) : null}
         </div>

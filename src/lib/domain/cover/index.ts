@@ -19,6 +19,7 @@ export {
   RepaymentSchema,
   type StartRepaymentInput,
   StartRepaymentSchema,
+  unplannedShortfall,
 } from "./repayment";
 export {
   type CoverEnvelopeInput,

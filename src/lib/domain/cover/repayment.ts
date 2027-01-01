@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   addVnd,
   minVnd,
+  negateVnd,
   positiveVnd,
   subVnd,
   sumVnd,
@@ -80,6 +81,20 @@ export function openDebt(debt: Debt, plans: readonly Repayment[], month: MonthKe
   );
   if (own.some(isRunning)) return ZERO_VND;
   return positiveVnd(subVnd(debt.owed, sumVnd(own.map((plan) => plan.paidLater))));
+}
+
+/**
+ * What no plan pays back of a fund below zero: what a surplus may refill (ADR-0028). Unlike a cover,
+ * which has to wait for a running plan, it also fills what goes beyond the plan.
+ */
+export function unplannedShortfall(fundId: string, balance: Vnd, plans: readonly Repayment[]): Vnd {
+  const planned = plans
+    // What a fund lent or gave an envelope is not its own shortfall.
+    .filter(
+      (plan) => plan.fundId === fundId && plan.coveredId === null && plan.closedMonth === null,
+    )
+    .map(leftAfterMonth);
+  return positiveVnd(subVnd(negateVnd(balance), sumVnd(planned)));
 }
 
 /**

@@ -7,16 +7,14 @@ import {
   MonthKeySchema,
   type MonthOverview,
   MonthOverviewSchema,
-  negateVnd,
-  openDebt,
   type OverspendPreset,
-  positiveVnd,
   type Repayment,
   type ShortfallOption,
   subVnd,
   type SurplusOption,
   toRegularResult,
   toVnd,
+  unplannedShortfall,
   type Vnd,
   ZERO_VND,
 } from "@/lib/domain";
@@ -159,16 +157,7 @@ export function toCloseInput(
       return {
         envelopeId: envelope.id,
         balance: line.available,
-        // What a repayment plan pays back is not refilled as well.
-        shortfall: openDebt(
-          {
-            fundId: envelope.id,
-            coveredId: null,
-            owed: positiveVnd(negateVnd(line.available)),
-          },
-          repayments,
-          overview.month,
-        ),
+        shortfall: unplannedShortfall(envelope.id, line.available, repayments),
         targetAmount: envelope.targetAmount,
         // An archived fund has no share and gives nothing. Only a shortfall can still be refilled.
         pourPct: envelope.isArchived ? 0 : envelope.pourPct,

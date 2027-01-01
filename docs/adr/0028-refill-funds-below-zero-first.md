@@ -21,7 +21,7 @@ We will add a second choice to a close with a surplus, next to the one for funds
 Details:
 
 - **A surplus that is too small** goes to the funds below zero only, in proportion to how far each is below zero. The split uses the largest remainder, so the amounts are whole VND and add up to exactly the surplus.
-- **A shortfall that a repayment plan pays back** is left to that plan, and what later months already paid back is not refilled again, as for a cover.
+- **The part of a shortfall that a repayment plan pays back**, or has paid back in later months, is not refilled: it would be paid twice. What goes beyond the plan is refilled. This differs from a cover, which waits until the plan has ended.
 - **Archived funds** below zero are refilled too. They get no contributions and no share of the surplus.
 - The question is asked only when there is a surplus and something to refill. The choice is remembered like the others.
 
@@ -46,4 +46,5 @@ For a surplus that is too small:
 - ✅ A fund below zero can recover at the first close with a surplus.
 - ✅ The preview and the close use the same calculation (`planMonthClose`). The database still checks that the changes add up and that no fund balance changed.
 - ⚠️ The database does not check which option the changes follow, as for the other options; the server action does.
-- ⚠️ A fund that is being paid back can stay below zero with `refill_first`. The screen names it. To refill it at once, stop the plan first.
+- ⚠️ A fund that is being paid back can stay below zero with `refill_first`. The screen names it next to the option. To refill it at once, stop the plan first.
+- ⚠️ A plan that is started in another tab at the very moment of the close is not noticed, so that part can be paid twice. The plan can be stopped by hand.

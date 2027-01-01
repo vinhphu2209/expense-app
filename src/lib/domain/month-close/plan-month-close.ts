@@ -26,7 +26,7 @@ export type FundState = {
   envelopeId: string;
   /** Balance at month end, including this month's contribution and spending. */
   balance: Vnd;
-  /** The part below zero that nothing pays back yet (zero or more): what `refill_first` refills. */
+  /** The part below zero that no repayment plan pays (zero or more): what `refill_first` refills. */
   shortfall: Vnd;
   targetAmount: Vnd | null;
   pourPct: number;
