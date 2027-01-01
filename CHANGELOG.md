@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
 ### Changed
 
 - Typing an amount in the budget also updates its percentage, and typing a percentage replaces an amount typed before. The next month copies the updated percentages.
