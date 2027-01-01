@@ -26,6 +26,7 @@ const fund = (
 ) => ({
   envelopeId,
   balance: toVnd(balance),
+  shortfall: toVnd(Math.max(-balance, 0)),
   pourPct,
   targetAmount: target === null ? null : toVnd(target),
 });
@@ -35,6 +36,7 @@ const close = (input: Partial<MonthCloseInput>) =>
     funds: [fund("a", 500, 60), fund("b", 100, 40)],
     carriedIn: toVnd(0),
     surplus: "keep_pouring",
+    shortfall: "by_percentage",
     overspend: [],
     ...input,
   });
@@ -87,6 +89,74 @@ describe("planMonthClose: surplus", () => {
   it("fills a fund with a negative balance up to its target", () => {
     const funds = [fund("a", -300, 50, 100), fund("b", 0, 50)];
     expect(changes(close({ funds, surplus: "redistribute" }))).toEqual([400, 600]);
+  });
+});
+
+describe("planMonthClose: funds below zero", () => {
+  const refill = (funds: MonthCloseInput["funds"], input: Partial<MonthCloseInput> = {}) =>
+    close({ funds, shortfall: "refill_first", ...input });
+
+  it("pours by percentage only, by default", () => {
+    expect(changes(close({ funds: [fund("a", 500, 90), fund("b", -300, 10)] }))).toEqual([
+      900, 100,
+    ]);
+  });
+
+  it("refills first and pours the rest by percentage", () => {
+    const plan = refill([fund("a", 500, 90), fund("b", -300, 10)]);
+    expect(changes(plan)).toEqual([630, 370]);
+    expect(plan.funds.map((f) => f.after)).toEqual([1_130, 70]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it("refills a fund without a pour percentage", () => {
+    expect(changes(refill([fund("a", 0, 100), fund("b", -300, 0)]))).toEqual([700, 300]);
+  });
+
+  it("changes nothing when no fund is below zero", () => {
+    const funds = [fund("a", 500, 60), fund("b", 0, 40)];
+    expect(refill(funds)).toEqual(close({ funds }));
+  });
+
+  it("divides a surplus that is too small by how far each fund is below zero", () => {
+    const plan = refill([fund("a", 500, 80), fund("b", -3_000, 0), fund("c", -1_000, 20)]);
+    expect(changes(plan)).toEqual([0, 750, 250]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it("pours nothing more when the surplus is exactly the shortfall", () => {
+    const plan = refill([fund("a", 500, 80), fund("b", -600, 10), fund("c", -400, 10)]);
+    expect(plan.funds.map((f) => f.after)).toEqual([500, 0, 0]);
+  });
+
+  it("adds up to the surplus in whole đồng", () => {
+    const funds = [fund("a", -333, 33.33), fund("b", -334, 33.33), fund("c", -1, 33.34)];
+    for (const surplus of ["keep_pouring", "redistribute"] as const) {
+      for (const net of [1, 2, 667, 668, 669, 1_000_001]) {
+        const plan = refill(funds, { regular: regular([net, 0]), surplus });
+        expect(sumVnd(changes(plan)) + plan.unassigned).toBe(net);
+      }
+    }
+  });
+
+  it("with redistribute, fills a refilled fund up to its target and no further", () => {
+    const funds = [fund("a", 500, 50, 600), fund("b", -300, 50, 100)];
+    const plan = refill(funds, { surplus: "redistribute" });
+    expect(plan.funds.map((f) => f.after)).toEqual([600, 100]);
+    expect(plan.unassigned).toBe(500);
+  });
+
+  it("leaves the part that a repayment plan pays back", () => {
+    const paidBack = { ...fund("b", -300, 0), shortfall: toVnd(0) };
+    const partly = { ...fund("c", -300, 0), shortfall: toVnd(100) };
+    expect(changes(refill([fund("a", 0, 100), paidBack, partly]))).toEqual([900, 0, 100]);
+  });
+
+  it("does not matter when there is overspending", () => {
+    const funds = [fund("a", 500, 60), fund("b", -100, 40)];
+    const overspend = [{ kind: "fund", fundId: "a", amount: toVnd(200) }] as const;
+    const input = { regular: overspent, funds, overspend };
+    expect(refill(funds, input)).toEqual(close(input));
   });
 });
 

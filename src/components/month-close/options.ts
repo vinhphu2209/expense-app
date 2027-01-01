@@ -1,4 +1,4 @@
-import type { Envelope, OverspendPreset, SurplusOption } from "@/lib/domain";
+import type { Envelope, OverspendPreset, ShortfallOption, SurplusOption } from "@/lib/domain";
 
 export type Option<T> = { key: string; value: T; title: string; description: string };
 
@@ -14,6 +14,22 @@ export const surplusOptions: Option<SurplusOption>[] = [
     value: "redistribute",
     title: "Dừng ở mục tiêu",
     description: "Quỹ đủ mục tiêu thì dừng, phần còn lại chia cho các quỹ khác.",
+  },
+];
+
+export const shortfallOptions: Option<ShortfallOption>[] = [
+  {
+    key: "by_percentage",
+    value: "by_percentage",
+    title: "Không bù riêng",
+    description: "Mọi quỹ nhận theo tỷ lệ, nên quỹ đang âm có thể vẫn còn âm.",
+  },
+  {
+    key: "refill_first",
+    value: "refill_first",
+    title: "Bù quỹ âm trước",
+    description:
+      "Đưa quỹ âm về 0đ rồi mới chia phần còn lại. Nếu không đủ, quỹ âm nhiều hơn được bù nhiều hơn.",
   },
 ];
 

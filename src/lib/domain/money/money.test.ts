@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  distributeByNeed,
   distributeVnd,
   formatVnd,
   parseVnd,
@@ -154,5 +155,43 @@ describe("distributeVnd", () => {
     ]);
     expect(amounts(result)).toEqual([10, 0, 0]);
     expect(result.remainder).toBe(90);
+  });
+});
+
+describe("distributeByNeed", () => {
+  const give = (amount: number, ...needs: number[]) => {
+    const targets = needs.map((need, index) => ({ id: `t${index}`, need: toVnd(need) }));
+    const { shares, remainder } = distributeByNeed(toVnd(amount), targets);
+    return { amounts: shares.map((share) => share.amount), remainder };
+  };
+
+  it("gives everyone what they need and returns the rest", () => {
+    expect(give(1_000, 300, 0, 100)).toEqual({ amounts: [300, 0, 100], remainder: 600 });
+    expect(give(400, 300, 0, 100)).toEqual({ amounts: [300, 0, 100], remainder: 0 });
+  });
+
+  it("gives everyone the same part of their need when there is too little", () => {
+    expect(give(100, 300, 0, 100)).toEqual({ amounts: [75, 0, 25], remainder: 0 });
+  });
+
+  it("adds up to the amount and never gives more than the need", () => {
+    const needs = [1, 1, 1, 333_333, 9_007_199_254];
+    for (const amount of [0, 1, 2, 4, 333_335, 123_456_789, 9_007_532_589]) {
+      const { amounts, remainder } = give(amount, ...needs);
+      expect(sumVnd(amounts) + remainder).toBe(amount);
+      amounts.forEach((given, index) => {
+        expect(given).toBeLessThanOrEqual(needs[index] ?? 0);
+      });
+    }
+  });
+
+  it("returns everything when nobody needs anything", () => {
+    expect(give(100)).toEqual({ amounts: [], remainder: 100 });
+    expect(give(100, 0, 0)).toEqual({ amounts: [0, 0], remainder: 100 });
+  });
+
+  it("refuses negative numbers", () => {
+    expect(() => give(-1, 10)).toThrow(RangeError);
+    expect(() => give(10, -1)).toThrow(RangeError);
   });
 });

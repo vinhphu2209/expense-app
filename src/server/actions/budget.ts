@@ -21,6 +21,7 @@ import {
 } from "@/lib/domain";
 
 import { fail, toResult } from "../errors";
+import { getRepayments } from "../queries/cover";
 import { ensureMonth, getMonthOverview, toCloseInput } from "../queries/months";
 import { getEnvelopes } from "../queries/reference";
 import { getSession } from "../session";
@@ -75,18 +76,19 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
   const session = await getSession();
   if (session === null) return fail("unauthenticated");
 
-  const { month, surplus, overspend, choice, expectedNet, expectedFunds } = parsed.data;
+  const { month, surplus, shortfall, overspend, choice, expectedNet, expectedFunds } = parsed.data;
   // A month that has not started has no real spending yet.
   if (month > monthKeyOf(new Date())) return fail("invalid_input");
-  const [overview, envelopes] = await Promise.all([
+  const [overview, envelopes, repayments] = await Promise.all([
     getMonthOverview(session.supabase, month),
     getEnvelopes(session.supabase),
+    getRepayments(session.supabase, month),
   ]);
   if (overview === null) return fail("not_found");
   if (overview.isClosed) return fail("month_already_closed");
 
-  const numbers = toCloseInput(overview, envelopes);
-  const plan = planMonthClose({ ...numbers, surplus, overspend });
+  const numbers = toCloseInput(overview, envelopes, repayments);
+  const plan = planMonthClose({ ...numbers, surplus, shortfall, overspend });
   const seen = new Map(expectedFunds.map((fund) => [fund.envelopeId, fund]));
   const isUnchanged =
     plan.net === expectedNet &&
@@ -132,6 +134,7 @@ export async function closeMonth(input: CloseMonthInput): Promise<ActionResult> 
           ...shared,
           p_unassigned: plan.unassigned,
           p_uncovered: plan.uncovered,
+          p_shortfall: shortfall,
           p_overspend: none as "combined",
           p_overspend_fund_id: none,
         });

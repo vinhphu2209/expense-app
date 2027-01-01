@@ -1,6 +1,6 @@
 # ADR-0018: Let the user choose how a month is closed
 
-- **Status:** Accepted (amended by [0025](0025-cover-overspending-before-closing.md))
+- **Status:** Accepted (amended by [0025](0025-cover-overspending-before-closing.md), [0028](0028-refill-funds-below-zero-first.md))
 - **Date:** 2026-12-24
 - **Deciders:** Phú
 - **Proposed by:** Claude Code

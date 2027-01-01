@@ -301,14 +301,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "close_overspend": Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id": string | null,"close_surplus": Database["public"]['Enums']["surplus_option"],"created_at": string,"default_account_id": string | null,"emergency_envelope_id": string | null,"emergency_target_months": number,"overspend_alert_pct": number,"updated_at": string,"user_id": string
+                    "close_overspend": Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id": string | null,"close_shortfall": Database["public"]['Enums']["shortfall_option"],"close_surplus": Database["public"]['Enums']["surplus_option"],"created_at": string,"default_account_id": string | null,"emergency_envelope_id": string | null,"emergency_target_months": number,"overspend_alert_pct": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
+                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_shortfall"?: Database["public"]['Enums']["shortfall_option"],"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
+                    "close_overspend"?: Database["public"]['Enums']["overspend_option"] | null,"close_overspend_fund_id"?: string | null,"close_shortfall"?: Database["public"]['Enums']["shortfall_option"],"close_surplus"?: Database["public"]['Enums']["surplus_option"],"created_at"?: string,"default_account_id"?: string | null,"emergency_envelope_id"?: string | null,"emergency_target_months"?: number,"overspend_alert_pct"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -421,7 +421,7 @@ isOneToOne: false
 { Args: { "p_month": string,"p_user_id": string }; Returns: undefined
                            },
 "fn_close_month":
-{ Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
+{ Args: { "p_carried_out": number,"p_changes": Json,"p_expected_net": number,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_shortfall"?: Database["public"]['Enums']["shortfall_option"],"p_surplus": Database["public"]['Enums']["surplus_option"],"p_unassigned": number,"p_uncovered": number }; Returns: undefined
                            },
 "fn_close_month_with_parts":
 { Args: { "p_carried_out": number,"p_changes": Json,"p_cuts": Json,"p_expected_net": number,"p_loans": Json,"p_month": string,"p_overspend": Database["public"]['Enums']["overspend_option"],"p_overspend_fund_id": string,"p_surplus": Database["public"]['Enums']["surplus_option"] }; Returns: undefined
@@ -490,7 +490,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual"|"budget_cut","overspend_option": "leave"|"one_fund"|"split_funds"|"next_month"|"combined","surplus_option": "keep_pouring"|"redistribute","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
+            "account_type": "asset"|"liability","audit_action": "insert"|"update"|"delete","movement_reason": "month_close"|"manual"|"budget_cut","overspend_option": "leave"|"one_fund"|"split_funds"|"next_month"|"combined","shortfall_option": "by_percentage"|"refill_first","surplus_option": "keep_pouring"|"redistribute","txn_source": "quickadd"|"manual"|"shortcut"|"import"|"system","txn_status": "confirmed"|"pending","txn_type": "expense"|"income"|"transfer"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -610,7 +610,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual", "budget_cut"],"overspend_option": ["leave", "one_fund", "split_funds", "next_month", "combined"],"surplus_option": ["keep_pouring", "redistribute"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
+            "account_type": ["asset", "liability"],"audit_action": ["insert", "update", "delete"],"movement_reason": ["month_close", "manual", "budget_cut"],"overspend_option": ["leave", "one_fund", "split_funds", "next_month", "combined"],"shortfall_option": ["by_percentage", "refill_first"],"surplus_option": ["keep_pouring", "redistribute"],"txn_source": ["quickadd", "manual", "shortcut", "import", "system"],"txn_status": ["confirmed", "pending"],"txn_type": ["expense", "income", "transfer"]
           }
         }
 } as const

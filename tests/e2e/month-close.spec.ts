@@ -121,3 +121,66 @@ test("combines a loan, a smaller budget and next month to cover overspending", a
   await expect(page.getByRole("radio", { name: /Kết hợp nhiều cách/ })).toBeVisible();
   expect(await moved()).toEqual(new Map());
 });
+
+test("refills funds below zero before the surplus is poured", async ({
+  signedInPage: page,
+  user,
+}) => {
+  // Fictional: a surplus of 1.000.000đ while Health, with 10%, is at −300.000đ.
+  const client = await signInTestUser(readLocalSupabase(), user);
+  const month = monthKeyOf(new Date());
+  const envelopes = (await client.from("envelopes").select("id, name").throwOnError()).data;
+  const idOf = (name: string) => envelopes.find((envelope) => envelope.name === name)?.id ?? "";
+  await client
+    .rpc("fn_save_budget", {
+      p_month: month,
+      p_income: 10_000_000,
+      p_lines: envelopes.map(({ id, name }) => ({
+        envelope_id: id,
+        pct: name === "Bills" ? 10 : 0,
+        assigned_amount: name === "Bills" ? 1_000_000 : 0,
+        is_override: false,
+      })),
+    })
+    .throwOnError();
+  const { data: account } = await client
+    .from("accounts")
+    .select("id")
+    .eq("is_default", true)
+    .single()
+    .throwOnError();
+  await client
+    .from("transactions")
+    .insert({
+      type: "expense",
+      amount: 300_000,
+      account_id: account.id,
+      envelope_id: idOf("Health"),
+      occurred_at: new Date().toISOString(),
+      client_id: randomUUID(),
+    })
+    .throwOnError();
+
+  await page.goto("/month-close");
+  const health = page.getByRole("listitem").filter({ hasText: "Health" });
+  const refill = page.getByRole("radio", { name: /Bù quỹ âm trước/ });
+  await expect(page.getByRole("radio", { name: /Không bù riêng/ })).toBeChecked();
+  await expect(health).toContainText("+100.000đ");
+  await refill.click();
+  // 300.000đ to reach zero, and 10% of the other 700.000đ.
+  await expect(health).toContainText("+370.000đ");
+  await expect(page.getByRole("listitem").filter({ hasText: "Emergency" })).toContainText(
+    "+140.000đ",
+  );
+
+  await page.getByRole("button", { name: "Đóng tháng" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Đóng tháng" }).click();
+  await expect(page.getByText(/Đã đóng tháng/)).toBeVisible();
+  const { data: balances } = await client
+    .rpc("fn_fund_balances", { p_month: month })
+    .throwOnError();
+  expect(balances.find((row) => row.envelope_id === idOf("Health"))?.balance).toBe(70_000);
+
+  await page.getByRole("button", { name: /Mở lại/ }).click();
+  await expect(refill).toBeChecked();
+});

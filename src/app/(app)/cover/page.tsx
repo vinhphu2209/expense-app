@@ -49,7 +49,7 @@ export default async function CoverPage(): Promise<ReactElement> {
       </div>
     );
   }
-  const { regular, carriedIn } = toCloseInput(overview, envelopes);
+  const { regular, carriedIn } = toCloseInput(overview, envelopes, repayments);
   return (
     <CoverScreen
       month={month}
