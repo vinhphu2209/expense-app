@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { pctOfVnd, PctSchema, type Vnd, VndPlannedSchema } from "../money";
+import { pctFromVnd, pctOfVnd, PctSchema, type Vnd, VndPlannedSchema } from "../money";
 import { MonthKeySchema } from "../time";
 
-/** `overrideAmount` replaces the amount computed from the percentage (plan §3.4). */
+/** `overrideAmount` replaces the computed amount, and `pct` then follows it (plan §3.4). */
 export const BudgetLineInputSchema = z.object({
   envelopeId: z.uuid(),
   pct: PctSchema,
@@ -28,4 +28,13 @@ export function assignedAmount(
   line: { pct: number; overrideAmount: Vnd | null },
 ): Vnd {
   return line.overrideAmount ?? pctOfVnd(income, line.pct);
+}
+
+/** Percentage of one envelope: the share of a typed amount, or `pct` when there is no income. */
+export function assignedPct(
+  income: Vnd,
+  line: { pct: number; overrideAmount: Vnd | null },
+): number {
+  if (line.overrideAmount === null) return line.pct;
+  return pctFromVnd(line.overrideAmount, income) ?? line.pct;
 }
