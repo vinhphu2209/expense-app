@@ -9,7 +9,8 @@ import { expect, test } from "./fixtures";
 
 /** Fictional month: income 10.000.000đ, 7.000.000đ for Home and 3.000.000đ to the Emergency fund. */
 async function addMonth(user: TestUser): Promise<{
-  spend: (amount: number) => Promise<void>;
+  /** From Home, or from the Emergency fund. */
+  spend: (amount: number, from?: "Home" | "Emergency") => Promise<void>;
   /** From the Emergency fund to Home. */
   cover: (amount: number) => Promise<void>;
   /** A fund balance set by hand. */
@@ -54,14 +55,14 @@ async function addMonth(user: TestUser): Promise<{
       })
       .throwOnError();
   };
-  const spend = async (amount: number) => {
+  const spend = async (amount: number, from = "Home") => {
     await client
       .from("transactions")
       .insert({
         type: "expense",
         amount,
         account_id: account.id,
-        envelope_id: home,
+        envelope_id: idOf(from),
         occurred_at: new Date().toISOString(),
         client_id: randomUUID(),
       })
@@ -106,6 +107,28 @@ test("shows what can still be spent, then what is left for the funds", async ({
   await expect(overview(page).getByText("Thiếu sau khi dùng hết phần góp Quỹ")).toBeVisible();
   await expect(overview(page).getByText("500.000đ", { exact: true })).toBeVisible();
   await expect(overview(page).getByText(/-\d/)).toHaveCount(0);
+});
+
+test("tells spending from funds apart when the month is over its income", async ({
+  signedInPage: page,
+  user,
+}) => {
+  const { spend } = await addMonth(user);
+
+  await spend(6_500_000);
+  await page.goto("/budget");
+  await expect(overview(page).getByText(/Từ Quỹ/)).toHaveCount(0);
+
+  await spend(4_000_000, "Emergency");
+  await page.reload();
+  await expect(overview(page).getByText("500.000đ", { exact: true })).toBeVisible();
+  await expect(overview(page).getByText("10.500.000đ", { exact: true })).toBeVisible();
+  await expect(overview(page).getByText("Chi thường 6.500.000đ")).toBeVisible();
+  await expect(overview(page).getByText("Từ Quỹ 4.000.000đ")).toBeVisible();
+  await expect(
+    overview(page).getByText("Quỹ được góp 3.000.000đ nhưng đã chi 4.000.000đ, vượt 1.000.000đ."),
+  ).toBeVisible();
+  await expect(overview(page).getByText(/Đã chừa/)).toHaveCount(0);
 });
 
 test("does not say what can be spent in a closed month", async ({ signedInPage: page, user }) => {

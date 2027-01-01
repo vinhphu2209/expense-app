@@ -11,6 +11,7 @@ const FUNDS = { toFunds: vnd(3_000_000), givenByFunds: vnd(0) };
 const text = (room: SpendingRoom, input: Partial<SpendingRoomInput> = {}) =>
   spendingRoomText({
     room,
+    spentFromFunds: vnd(0),
     carriedIn: vnd(0),
     unassigned: vnd(0),
     pendingCount: 0,
@@ -46,6 +47,23 @@ describe("spendingRoomText", () => {
     expect(text({ ...short, ...given }).details[0]).toBe(
       "Trong 2.600.000đ góp Quỹ (sau khi lấy 400.000đ để bù), chi vượt đã lấn 1.000.000đ.",
     );
+  });
+
+  it("says when the funds spent more than they get, instead of calling it set aside", () => {
+    const details = (spent: number, room = left) =>
+      text(room, { spentFromFunds: vnd(spent) }).details;
+    expect(details(3_000_000)).toEqual(["Đã chừa 3.000.000đ để góp Quỹ."]);
+    expect(details(4_000_000)).toEqual([
+      "Quỹ được góp 3.000.000đ nhưng đã chi 4.000.000đ, vượt 1.000.000đ.",
+    ]);
+    expect(details(4_000_000, { ...left, ...NO_FUNDS })).toEqual([
+      "Quỹ không được góp thêm tháng này nhưng đã chi 4.000.000đ.",
+    ]);
+    const given = { toFunds: vnd(2_600_000), givenByFunds: vnd(400_000) };
+    expect(details(4_000_000, { ...left, ...given })).toEqual([
+      "Đã lấy 400.000đ từ Quỹ để bù, nên tháng này Quỹ được góp 2.600.000đ.",
+      "Quỹ được góp 2.600.000đ nhưng đã chi 4.000.000đ, vượt 1.400.000đ.",
+    ]);
   });
 
   it("offers to cover now only when something can be covered", () => {
