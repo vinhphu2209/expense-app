@@ -8,6 +8,7 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ### Added
 
+- Start a month over: type in the money you have, what you owe and what each fund holds. The app works out what is left to divide and sets it as the income of the month. Earlier transactions stay.
 - When a month closes with a surplus and a fund is below zero, the surplus can refill that fund first. The rest is divided by percentage as before. Dividing everything by percentage stays the default.
 
 ### Changed

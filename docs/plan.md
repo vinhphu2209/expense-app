@@ -162,6 +162,16 @@ A combination has any number of parts, which add up to exactly the overspend: fr
 
 **Paying back monthly:** a shortfall that is too large for one month can be paid back in installments. A fund below zero stays below zero and gets a fixed amount every month; a regular envelope is first covered from a fund, and then pays that fund back. The user picks which envelope's budget pays, the total and the monthly amount. Each installment is a `manual` movement added when the budget of a month is created, starting with the next month; a month without a budget is skipped, and the last installment is only what is left. One shortfall has one running plan, and what was already paid back is not paid again. Stopping a plan keeps the installments up to the current month. Undoing a cover also ends its plans and takes back everything they paid.
 
+#### Starting over
+
+"Thêm → Bắt đầu lại" sets the accounts, the fund balances and the income of the active month in one step ([ADR-0029](adr/0029-start-a-month-over-by-setting-balances.md)). Nothing is deleted.
+
+```text
+income to divide = accounts + income still to come − debt paid this month − fund balances + already used this month
+```
+
+It needs every earlier month closed and every expense in an envelope. It cannot be saved when the result is below zero.
+
 ### 3.6 Income: Gross → Net
 
 The user enters the income actually received. Gross and BHXH are not asked for (the nullable columns stay in the schema, unused). A Gross → Net calculator is an idea for Phase 4, with its own tests and a cited source for the rules.
@@ -368,7 +378,7 @@ All views must exclude `deleted_at is not null` and `status = 'pending'` from sp
 | S2 | **Transactions** | List grouped by day; filter by month/envelope/account/source; tap to edit, swipe to delete; **Inbox** tab (status pending) |
 | S3 | **Monthly budget** | Same layout as the sheet: group → envelope: %, Assigned, Spent, Available, progress bar; header: Income, Assigned, Spent, Leftover; regular/funds split; warning if Σ% ≠ 100 |
 | S4 | **Funds** | Per fund: balance, target, % reached, pour percentage, history of movements and spending |
-| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment |
+| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment. "Start over" (`/start-over`) sets everything the user has and owes at once (§3.5) |
 | S6 | **Month close** | Wizard: net result → choose an option (§3.5) → preview fund balances → Confirm |
 | S7 | **Insights** | **Month summary** (`/summary`): what was kept (income − all spending) next to the plan (income − regular budgets), envelopes over budget, spending by envelope, largest expenses, fund balances; shared or saved as an image that is drawn on the phone. Later: this month vs 3-month avg, burn rate |
 | S8 | **Settings** | Envelopes/groups, fund targets and pour percentages, month-close defaults, accounts, templates, rules, API token for Shortcuts, export CSV |

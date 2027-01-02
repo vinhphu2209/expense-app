@@ -32,3 +32,4 @@ This folder records why the system is the way it is. For the process, see [docum
 | [0026](0026-combine-ways-to-cover-overspending.md) | Combine several ways to cover overspending | Accepted | 2026-12-25 |
 | [0027](0027-contributions-count-at-month-close.md) | Count a fund contribution only when its month is closed | Accepted | 2026-12-28 |
 | [0028](0028-refill-funds-below-zero-first.md) | Let a surplus refill funds below zero first | Accepted | 2027-01-01 |
+| [0029](0029-start-a-month-over-by-setting-balances.md) | Start a month over by setting balances, without deleting history | Accepted | 2027-01-02 |

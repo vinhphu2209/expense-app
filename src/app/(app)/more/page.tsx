@@ -5,6 +5,7 @@ import {
   ChevronRight,
   type LucideIcon,
   ReceiptText,
+  RotateCcw,
   Settings,
   Settings2,
   Wallet,
@@ -51,6 +52,12 @@ const LINKS: { href: string; label: string; description: string; icon: LucideIco
     label: "Cài đặt quỹ",
     description: "Mục tiêu và tỷ lệ nhận tiền dư",
     icon: Settings2,
+  },
+  {
+    href: "/start-over",
+    label: "Bắt đầu lại",
+    description: "Nhập tiền đang có, đang nợ rồi chia lại tháng này",
+    icon: RotateCcw,
   },
   {
     href: "/settings",
