@@ -18,6 +18,7 @@ import {
   RepaymentSchema,
   StartRepaymentSchema,
   UndoCoverSchema,
+  unplannedShortfall,
 } from ".";
 
 const id = (n: number) => `11111111-1111-4111-8111-11111111111${n}`;
@@ -197,6 +198,20 @@ describe("repayments", () => {
     expect(openDebt(debt, [plan(paid)], december)).toBe(0);
     const stopped = plan({ paid: 80_000, paidLater: 50_000, isStopped: true });
     expect(openDebt(debt, [stopped], december)).toBe(200_000);
+  });
+
+  it("knows what goes beyond the plans of a fund below zero", () => {
+    const beyond = (plans: ReturnType<typeof plan>[], balance = -250_000) =>
+      unplannedShortfall(id(1), toVnd(balance), plans);
+    expect(beyond([])).toBe(250_000);
+    expect(beyond([], 0)).toBe(0);
+    expect(beyond([], 100)).toBe(0);
+    expect(beyond([plan({})])).toBe(150_000);
+    expect(beyond([plan({ total: 300_000 })])).toBe(0);
+    // Later months paid 50,000 before the plan was stopped.
+    expect(beyond([plan({ paid: 80_000, paidLater: 50_000, isStopped: true })])).toBe(200_000);
+    const others = [{ closedMonth: "2026-12-01" }, { coveredId: id(3) }, { fundId: id(4) }];
+    expect(beyond(others.map(plan))).toBe(250_000);
   });
 
   it("does not mix covers of the same pair in different months", () => {

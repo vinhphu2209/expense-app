@@ -1,7 +1,9 @@
-import { formatVnd, negateVnd, type SpendingRoom, type Vnd } from "@/lib/domain";
+import { formatVnd, negateVnd, type SpendingRoom, subVnd, type Vnd } from "@/lib/domain";
 
 export type SpendingRoomInput = {
   room: SpendingRoom;
+  /** Spending from funds this month. It is not part of `room`. */
+  spentFromFunds: Vnd;
   /** Overspend of the previous month, part of the numbers in `room`. */
   carriedIn: Vnd;
   /** Income − everything assigned; negative when the budget is larger than the income. */
@@ -18,11 +20,14 @@ export type SpendingRoomText = { label: string; value: Vnd; details: string[] };
 export function spendingRoomText(input: SpendingRoomInput): SpendingRoomText {
   const { room, unassigned, pendingCount } = input;
   const { label, value, detail } = headline(input);
+  const fundsOverspent = room.kind === "left" ? fundsOverspentText(input) : null;
   return {
     label,
     value,
     details: [
-      detail,
+      // "Đã chừa" would promise money that the funds have already spent.
+      fundsOverspent !== null && room.givenByFunds === 0 ? null : detail,
+      fundsOverspent,
       room.kind === "left"
         ? null
         : input.canCover
@@ -37,6 +42,15 @@ export function spendingRoomText(input: SpendingRoomInput): SpendingRoomText {
       pendingCount > 0 ? `Chưa tính ${pendingCount} khoản chưa chọn danh mục.` : null,
     ].filter((text) => text !== null),
   };
+}
+
+/** Funds spent more than they get this month, so the month as a whole can be over its income. */
+function fundsOverspentText({ room, spentFromFunds }: SpendingRoomInput): string | null {
+  if (spentFromFunds <= room.toFunds) return null;
+  const spent = formatVnd(spentFromFunds);
+  return room.toFunds === 0
+    ? `Quỹ không được góp thêm tháng này nhưng đã chi ${spent}.`
+    : `Quỹ được góp ${formatVnd(room.toFunds)} nhưng đã chi ${spent}, vượt ${formatVnd(subVnd(spentFromFunds, room.toFunds))}.`;
 }
 
 function headline({ room, carriedIn, isPast }: SpendingRoomInput): {

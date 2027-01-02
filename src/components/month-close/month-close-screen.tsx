@@ -32,6 +32,7 @@ import {
   type OverspendPreset,
   planMonthClose,
   presetParts,
+  type ShortfallOption,
   type SurplusOption,
   type Vnd,
   ZERO_VND,
@@ -39,7 +40,12 @@ import {
 
 import { ClosePreview } from "./close-preview";
 import { OptionList } from "./option-list";
-import { overspendOptions, type SelectedOverspend, surplusOptions } from "./options";
+import {
+  overspendOptions,
+  type SelectedOverspend,
+  shortfallOptions,
+  surplusOptions,
+} from "./options";
 import { OverspendForm } from "./overspend-form";
 import { areRowsValid, partOf, type PartRow, rowOf } from "./overspend-rows";
 
@@ -55,7 +61,11 @@ export type MonthCloseScreenProps = {
   planned: ReadonlyMap<string, Vnd>;
   /** What every envelope has to spend next month. */
   budgets: ReadonlyMap<string, Vnd>;
-  defaults: { surplus: SurplusOption; overspend: OverspendPreset | null };
+  defaults: {
+    surplus: SurplusOption;
+    shortfall: ShortfallOption;
+    overspend: OverspendPreset | null;
+  };
   onClose: (input: CloseMonthInput) => Promise<ActionResult>;
 };
 
@@ -72,6 +82,7 @@ export function MonthCloseScreen({
 }: MonthCloseScreenProps): ReactElement {
   const { isPending, run } = useAction();
   const [surplus, setSurplus] = useState(defaults.surplus);
+  const [shortfall, setShortfall] = useState(defaults.shortfall);
   const [isConfirming, setIsConfirming] = useState(false);
   const funds = envelopes.filter((envelope) => envelope.isFund && !envelope.isArchived);
   const [rows, setRows] = useState<PartRow[]>([]);
@@ -86,6 +97,11 @@ export function MonthCloseScreen({
   const net = monthNet(numbers.regular, numbers.carriedIn);
   const isOver = net < 0;
   const isCombined = isOver && choice?.kind === "combined";
+  const canRefill = net > 0 && numbers.funds.some((fund) => fund.shortfall > 0);
+  // Below zero by more than what is refilled: the difference is, or was, paid back by a plan.
+  const repaidFunds = numbers.funds
+    .filter((fund) => fund.balance < 0 && fund.shortfall < negateVnd(fund.balance))
+    .flatMap((fund) => envelopes.find(({ id }) => id === fund.envelopeId)?.name ?? []);
   const missing = isOver ? negateVnd(net) : ZERO_VND;
   const limits = {
     balances: new Map(numbers.funds.map((fund) => [fund.envelopeId, fund.balance])),
@@ -99,7 +115,9 @@ export function MonthCloseScreen({
   };
   const overspend = partsOf(choice);
   const plan =
-    isOver && choice === null ? null : planMonthClose({ ...numbers, surplus, overspend });
+    isOver && choice === null
+      ? null
+      : planMonthClose({ ...numbers, surplus, shortfall, overspend });
   const canClose =
     plan !== null && isReadyToClose(plan) && (!isCombined || areRowsValid(rows, limits));
 
@@ -134,6 +152,21 @@ export function MonthCloseScreen({
       </section>
       <CoverLink count={shortCount} />
 
+      {canRefill ? (
+        <div className="flex flex-col gap-2">
+          <OptionList
+            legend="Quỹ đang âm thì sao?"
+            options={shortfallOptions}
+            value={shortfall}
+            onChange={setShortfall}
+          />
+          {shortfall === "refill_first" && repaidFunds.length > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Phần âm đã có khoản trả góp thì không bù thêm: {repaidFunds.join(", ")}.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {isOver ? (
         <OptionList
           legend="Bù phần vượt chi bằng cách nào?"
@@ -227,6 +260,7 @@ export function MonthCloseScreen({
                     onClose({
                       month,
                       surplus,
+                      shortfall,
                       overspend: isOver ? overspend : [],
                       choice: isOver ? (choice?.kind ?? null) : null,
                       expectedNet: plan.net,

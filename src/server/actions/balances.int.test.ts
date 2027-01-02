@@ -120,6 +120,7 @@ describe("fund balances and planned contributions", () => {
     const closed = await closeMonth({
       month: previous,
       surplus: "keep_pouring",
+      shortfall: "by_percentage",
       overspend: [],
       choice: null,
       expectedNet: 0,

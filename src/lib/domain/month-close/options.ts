@@ -7,6 +7,10 @@ import { MonthKeySchema } from "../time";
 export const SurplusOptionSchema = z.enum(["keep_pouring", "redistribute"]);
 export type SurplusOption = z.infer<typeof SurplusOptionSchema>;
 
+/** Whether a surplus first brings funds below zero back to zero (ADR-0028). */
+export const ShortfallOptionSchema = z.enum(["by_percentage", "refill_first"]);
+export type ShortfallOption = z.infer<typeof ShortfallOptionSchema>;
+
 /**
  * One way to cover a part of the overspending of the regular envelopes (ADR-0026):
  * - `fund`: a fund pays, for good
@@ -46,6 +50,7 @@ export type OverspendChoice = z.infer<typeof OverspendChoiceSchema>;
 export const CloseMonthSchema = z.object({
   month: MonthKeySchema,
   surplus: SurplusOptionSchema,
+  shortfall: ShortfallOptionSchema,
   overspend: z.array(OverspendPartSchema).max(50),
   /** Where the parts come from, to preselect it at the next close; null without overspending. */
   choice: OverspendChoiceSchema.nullable(),

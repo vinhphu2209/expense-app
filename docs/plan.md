@@ -106,8 +106,8 @@ Per month: `income_planned` = **the income actually received** (one number, no G
 - Manual **override** allowed, but the UI must show an "overridden" badge (the November sheet had InvestmentFund at 10% but planned 4,218,000 — a silent mismatch).
 - `pct` and the amount follow each other: typing a percentage computes the amount again and removes the override; typing an amount keeps it to the đồng and sets `pct` to its share of the income, rounded to two decimals and at most 100. When the income changes, typed amounts stay and their `pct` is updated. Without an income, `pct` stays as it is.
 - Constraint: sum of `pct` should be 100% → UI warns otherwise, unless the amounts add up to exactly the income (rounded percentages can be a few hundredths off). The next month copies the rounded percentages, so its amounts can differ slightly.
-- The screen also shows the split between regular envelopes and funds, as a percentage and an amount.
-- An open month shows **what can still be spent** without touching the funds: the `net` of §3.5. It is never shown as a negative amount. When `net < 0`, the screen shows how much of this month's fund contributions would be left if they covered the overspend; when they are not enough, it shows how much is missing beyond them. What funds already gave regular envelopes this month is taken off the contributions, and installments are added; setting a fund balance by hand is neither. The screen also says when the budget does not add up to the income. This is information only: the user still chooses how to cover the overspend.
+- The screen also shows the split between regular envelopes and funds, as a percentage and an amount. The total spending includes spending from funds, so the screen shows both parts once a fund was spent from.
+- An open month shows **what can still be spent** without touching the funds: the `net` of §3.5. It is never shown as a negative amount. When `net < 0`, the screen shows how much of this month's fund contributions would be left if they covered the overspend; when they are not enough, it shows how much is missing beyond them. What funds already gave regular envelopes this month is taken off the contributions, and installments are added; setting a fund balance by hand is neither. The screen also says when the budget does not add up to the income. When `net ≥ 0` but funds spent more than they get this month, it says by how much: the month as a whole can be over its income although regular envelopes have money left. This is information only: the user still chooses how to cover the overspend.
 
 ### 3.5 Month close
 
@@ -125,6 +125,17 @@ Overspent and underspent regular envelopes offset each other. Fund envelopes are
 | --- | --- |
 | `keep_pouring` (default, as in the budget file) | The target is only shown as progress |
 | `redistribute` | A fund is filled up to its target; the rest goes to the other funds by their percentages. If every fund is full, the rest stays unassigned |
+
+When there is a shortfall to refill, the user also chooses ([ADR-0028](adr/0028-refill-funds-below-zero-first.md)). Both choices combine freely:
+
+| Option | Effect |
+| --- | --- |
+| `by_percentage` (default) | Balances below zero make no difference |
+| `refill_first` | Funds below zero are brought to zero first; the rest is poured as above, also into the refilled funds |
+
+- A surplus smaller than the total shortfall goes only to the funds below zero, in proportion to how far each is below zero.
+- The part of a shortfall that a plan pays back (see below), or has paid back in later months, is not refilled. What goes beyond the plan is.
+- Archived funds below zero are refilled too, but get no share of the rest.
 
 **Overspend (`net < 0`)**: the user chooses in the wizard:
 
@@ -147,9 +158,19 @@ A combination has any number of parts, which add up to exactly the overspend: fr
 - A month with expenses that have no envelope yet (pending) cannot be closed.
 - **Reopen:** the latest closed month can be reopened to add a forgotten expense. Its movements are undone with opposite movements, budget cuts and all installments of its loans included, then it can be closed again.
 
-**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions refill it.
+**Covering one by one:** before closing, the user can cover each envelope or fund below zero from one or more envelopes and funds, with free amounts. Nothing is preselected. A source never gives more than it has, and an item never receives more than it is missing. Each move is a `manual` movement in the oldest open month and can be undone while that month is the oldest open one. A fund gives only what later months have not already spent. What is left alone follows the rules above: a regular envelope counts in `net`, a fund stays below zero until its contributions or a surplus refill it.
 
 **Paying back monthly:** a shortfall that is too large for one month can be paid back in installments. A fund below zero stays below zero and gets a fixed amount every month; a regular envelope is first covered from a fund, and then pays that fund back. The user picks which envelope's budget pays, the total and the monthly amount. Each installment is a `manual` movement added when the budget of a month is created, starting with the next month; a month without a budget is skipped, and the last installment is only what is left. One shortfall has one running plan, and what was already paid back is not paid again. Stopping a plan keeps the installments up to the current month. Undoing a cover also ends its plans and takes back everything they paid.
+
+#### Starting over
+
+"Thêm → Bắt đầu lại" sets the accounts, the fund balances and the income of the active month in one step ([ADR-0029](adr/0029-start-a-month-over-by-setting-balances.md)). Nothing is deleted.
+
+```text
+income to divide = accounts + income still to come − debt paid this month − fund balances + already used this month
+```
+
+It needs every earlier month closed and every expense in an envelope. It cannot be saved when the result is below zero.
 
 ### 3.6 Income: Gross → Net
 
@@ -357,7 +378,7 @@ All views must exclude `deleted_at is not null` and `status = 'pending'` from sp
 | S2 | **Transactions** | List grouped by day; filter by month/envelope/account/source; tap to edit, swipe to delete; **Inbox** tab (status pending) |
 | S3 | **Monthly budget** | Same layout as the sheet: group → envelope: %, Assigned, Spent, Available, progress bar; header: Income, Assigned, Spent, Leftover; regular/funds split; warning if Σ% ≠ 100 |
 | S4 | **Funds** | Per fund: balance, target, % reached, pour percentage, history of movements and spending |
-| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment |
+| S5 | **Accounts & Debts** | MoMo / Cash / BNPL balances; a separate "Bills and debts" screen (`/bills`) lists what is overdue, due this month and paid, and records the payment. "Start over" (`/start-over`) sets everything the user has and owes at once (§3.5) |
 | S6 | **Month close** | Wizard: net result → choose an option (§3.5) → preview fund balances → Confirm |
 | S7 | **Insights** | **Month summary** (`/summary`): what was kept (income − all spending) next to the plan (income − regular budgets), envelopes over budget, spending by envelope, largest expenses, fund balances; shared or saved as an image that is drawn on the phone. Later: this month vs 3-month avg, burn rate |
 | S8 | **Settings** | Envelopes/groups, fund targets and pour percentages, month-close defaults, accounts, templates, rules, API token for Shortcuts, export CSV |
