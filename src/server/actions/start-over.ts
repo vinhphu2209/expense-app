@@ -4,25 +4,23 @@ import { revalidatePath } from "next/cache";
 
 import {
   type ActionResult,
+  type ErrorCode,
   negateVnd,
-  resetFundChange,
   startOverIncome,
   type StartOverInput,
   StartOverSchema,
 } from "@/lib/domain";
 
-import { fail, toResult } from "../errors";
+import { toBudgetLines } from "../budget-lines";
+import { fail, toErrorCode } from "../errors";
 import { getStartOver } from "../queries/start-over";
 import { getSession } from "../session";
-import { setAccountBalance } from "./balances";
-import { saveBudget } from "./budget";
 
 import "server-only";
 
 /**
- * Starts the active month over (ADR-0029): sets its income, the fund balances and the accounts. The
- * history stays. Every step sets a value instead of adding one, so after a failure it can simply be
- * sent again.
+ * Starts the active month over (ADR-0029): sets its income, the fund balances and the accounts
+ * together. The history stays.
  */
 export async function startOver(input: StartOverInput): Promise<ActionResult> {
   const parsed = StartOverSchema.safeParse(input);
@@ -32,70 +30,43 @@ export async function startOver(input: StartOverInput): Promise<ActionResult> {
 
   const { month, assets, debts, funds, expectedIncome } = parsed.data;
   const data = await getStartOver(session.supabase, new Date());
-  if (data.openMonth !== null) return fail("previous_month_open");
-  if (data.pending > 0) return fail("pending_transactions");
-
-  const idsOf = (type: "asset" | "liability") =>
-    data.accounts.filter((account) => account.type === type).map((account) => account.id);
   const income = startOverIncome(parsed.data, data.used);
-  const isUnchanged =
-    month === data.month &&
-    income === expectedIncome &&
-    hasExactly(assets, idsOf("asset")) &&
-    hasExactly(debts, idsOf("liability")) &&
-    hasExactly(
-      funds,
-      data.funds.map(({ envelope }) => envelope.id),
-    );
-  if (!isUnchanged) return fail("month_changed");
+  if (month !== data.month || income !== expectedIncome) return refuse("month_changed");
   if (income < 0) return fail("invalid_input");
 
-  // The percentages stay: the user divides the new income on the budget page afterwards.
-  const active = new Set(data.envelopes.filter((e) => !e.isArchived).map((e) => e.id));
-  const budget = await saveBudget({
-    month,
-    income,
-    lines: data.lines
-      .filter((line) => active.has(line.envelopeId))
-      .map(({ envelopeId, pct, isOverride, assigned }) => ({
-        envelopeId,
-        pct,
-        overrideAmount: isOverride ? assigned : null,
+  const archived = new Set(data.envelopes.filter((e) => e.isArchived).map((e) => e.id));
+  // The percentages stay: the user divides the new income on the budget page afterwards. The budget
+  // page does not show archived envelopes, so a budget that is left there is taken out.
+  const lines = data.lines
+    .filter((line) => !archived.has(line.envelopeId) || line.assigned > 0)
+    .map(({ envelopeId, pct, isOverride, assigned }) =>
+      archived.has(envelopeId)
+        ? { envelopeId, pct: 0, overrideAmount: null }
+        : { envelopeId, pct, overrideAmount: isOverride ? assigned : null },
+    );
+  // The database checks the rest again and saves everything or nothing.
+  const { error } = await session.supabase.rpc("fn_start_over", {
+    p_month: month,
+    p_expected_net: data.net,
+    p_income: income,
+    p_lines: toBudgetLines(income, lines),
+    p_funds: funds.map(({ id, before, amount }) => ({ envelope_id: id, before, saved: amount })),
+    p_accounts: [
+      ...assets.map(({ id, before, amount }) => ({ account_id: id, before, balance: amount })),
+      ...debts.map(({ id, before, amount }) => ({
+        account_id: id,
+        before,
+        balance: negateVnd(amount),
       })),
+    ],
   });
-  if (!budget.ok) return budget;
-
-  // Worked out from the plan before the new income: the plan is not part of the change.
-  const lineById = new Map(data.funds.map(({ envelope, line }) => [envelope.id, line]));
-  const movements = funds.flatMap(({ id, amount }) => {
-    const line = lineById.get(id);
-    const change = line ? resetFundChange(line, amount) : 0;
-    if (change === 0) return [];
-    return {
-      month,
-      from_envelope_id: change < 0 ? id : null,
-      to_envelope_id: change > 0 ? id : null,
-      amount: change < 0 ? negateVnd(change) : change,
-      reason: "manual" as const,
-    };
-  });
-  if (movements.length > 0) {
-    const { error } = await session.supabase.from("envelope_movements").insert(movements);
-    if (error) return toResult(error);
-  }
-
-  const balances = [
-    ...assets.map(({ id, amount }) => ({ id, balance: amount })),
-    ...debts.map(({ id, amount }) => ({ id, balance: negateVnd(amount) })),
-  ];
-  const results = await Promise.all(balances.map((balance) => setAccountBalance(balance)));
+  if (error) return refuse(toErrorCode(error));
   revalidatePath("/", "layout");
-  return results.find((result) => !result.ok) ?? { ok: true, data: null };
+  return { ok: true, data: null };
 }
 
-function hasExactly(items: readonly { id: string }[], ids: readonly string[]): boolean {
-  const given = new Set(items.map((item) => item.id));
-  return (
-    given.size === items.length && given.size === ids.length && ids.every((id) => given.has(id))
-  );
+/** Also loads the screen again, so that the user sees what changed. */
+function refuse(code: ErrorCode): ReturnType<typeof fail> {
+  revalidatePath("/", "layout");
+  return fail(code);
 }

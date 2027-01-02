@@ -38,8 +38,8 @@ income to divide = money in accounts + income still to come this month
 
 ## Consequences
 
-- ✅ Right after starting over, fund balances and budgets add up to the real money, minus debt that is left for later months.
-- ✅ No migration. Every step sets a value, so sending it again after a failure gives the same result.
-- ⚠️ The steps are not one database transaction. After a failure in between, the numbers are only partly set until the user saves again.
-- ⚠️ Reopening an earlier month afterwards changes the fund balances again, as with a balance set by hand.
-- ⚠️ Repayment plans between envelopes keep running until they are stopped on the cover screen.
+- ✅ Once the income is divided, fund balances and budgets add up to the real money, minus debt that is left for later months.
+- ✅ `fn_start_over` saves everything or nothing, and only when every balance is still the one on the screen. Sending it twice cannot count anything twice.
+- ⚠️ Reopening the month before afterwards changes the fund balances again. It also takes back overspending carried in and budget cuts, which the new income already covers. Start over again after that.
+- ⚠️ Spending from funds earlier in the same month stays in that month's numbers. So the budget page can still say that funds spent more than they get, and the month summary shows less kept, although the fund balances are right.
+- ⚠️ Repayment plans between envelopes keep running until they are stopped on the cover screen. The screen says so.

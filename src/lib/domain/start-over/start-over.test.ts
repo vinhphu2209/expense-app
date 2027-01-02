@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { toVnd } from "../money";
 import type { EnvelopeMonth } from "../month-close";
-import { resetFundChange, startOverIncome, StartOverSchema, usedThisMonth } from ".";
+import { savedBeforePlan, startOverIncome, StartOverSchema, usedThisMonth } from ".";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -58,34 +58,24 @@ describe("usedThisMonth", () => {
   });
 });
 
-describe("resetFundChange", () => {
-  const change = (available: number, planned: number, saved: number) =>
-    resetFundChange({ available: toVnd(available), planned: toVnd(planned) }, toVnd(saved));
+describe("savedBeforePlan", () => {
+  const saved = (available: number, planned: number) =>
+    savedBeforePlan({ available: toVnd(available), planned: toVnd(planned) });
 
-  it("brings a fund below zero to the typed balance", () => {
-    expect(change(-900_000, 0, 0)).toBe(900_000);
-    expect(change(-900_000, 0, 2_000_000)).toBe(2_900_000);
+  it("leaves the plan out", () => {
+    expect(saved(2_500_000, 500_000)).toBe(2_000_000);
   });
 
-  it("gives back a planned contribution that refilled the fund", () => {
-    // −900,000 before the plan of 1,000,000: afterwards nothing is saved and the whole plan is left.
-    expect(change(100_000, 1_000_000, 0)).toBe(900_000);
-  });
-
-  it("changes nothing when the balance is right", () => {
-    expect(change(2_500_000, 500_000, 2_000_000)).toBe(0);
-  });
-
-  it("can lower a balance", () => {
-    expect(change(2_500_000, 500_000, 0)).toBe(-2_000_000);
+  it("shows the shortfall that a plan has refilled", () => {
+    expect(saved(100_000, 1_000_000)).toBe(-900_000);
   });
 });
 
 describe("StartOverSchema", () => {
   const input = {
     month: "2027-01-01",
-    assets: [{ id: ID, amount: 1_000_000 }],
-    debts: [{ id: ID, amount: 400_000 }],
+    assets: [{ id: ID, before: 0, amount: 1_000_000 }],
+    debts: [{ id: ID, before: -50_000, amount: 400_000 }],
     funds: [],
     incoming: 0,
     debtNow: 400_000,
@@ -99,7 +89,12 @@ describe("StartOverSchema", () => {
 
   it("refuses to pay more than is owed, and amounts below zero", () => {
     expect(StartOverSchema.safeParse({ ...input, debtNow: 400_001 }).success).toBe(false);
-    const assets = [{ id: ID, amount: -1 }];
+    const assets = [{ id: ID, before: 0, amount: -1 }];
     expect(StartOverSchema.safeParse({ ...input, assets }).success).toBe(false);
+  });
+
+  it("refuses amounts that would not add up safely, without throwing", () => {
+    const assets = [{ id: ID, before: 0, amount: Number.MAX_SAFE_INTEGER }];
+    expect(StartOverSchema.safeParse({ ...input, assets, debts: assets }).success).toBe(false);
   });
 });

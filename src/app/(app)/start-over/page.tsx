@@ -7,7 +7,6 @@ import { BackHeader } from "@/components/shared/back-header";
 import { monthLabel } from "@/components/shared/month-label";
 import { StartOverScreen } from "@/components/start-over/start-over-screen";
 import { buttonVariants } from "@/components/ui/button";
-import { negateVnd, resetFundChange, ZERO_VND } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { startOver } from "@/server/actions/start-over";
 import { getStartOver } from "@/server/queries/start-over";
@@ -17,7 +16,7 @@ export const metadata: Metadata = { title: "Bắt đầu lại" };
 
 export default async function StartOverPage(): Promise<ReactElement> {
   const { supabase, userId } = await requireSession();
-  const { month, openMonth, pending, accounts, funds, used } = await getStartOver(
+  const { month, openMonth, pending, accounts, funds, used, hasRepayments } = await getStartOver(
     supabase,
     new Date(),
   );
@@ -56,10 +55,8 @@ export default async function StartOverPage(): Promise<ReactElement> {
           key={month}
           month={month}
           accounts={accounts}
-          funds={funds.map(({ envelope, line }) => ({
-            envelope,
-            saved: negateVnd(resetFundChange(line, ZERO_VND)),
-          }))}
+          funds={funds}
+          hasRepayments={hasRepayments}
           used={used}
           onStart={startOver}
         />

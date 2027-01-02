@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
 
@@ -41,59 +42,72 @@ export type StartOverScreenProps = {
   funds: { envelope: Envelope; saved: Vnd }[];
   /** What the month already used of its budget. */
   used: Vnd;
+  /** Envelopes still pay back a fund every month. */
+  hasRepayments: boolean;
   onStart: (input: StartOverInput) => Promise<ActionResult>;
 };
 
-/** An empty field counts as zero. */
-type Values = Record<string, Vnd | null>;
+/** Null is a field that the user emptied; it counts as zero. */
+type Values = Record<string, Vnd | null | undefined>;
 
 export function StartOverScreen({
   month,
   accounts,
   funds,
   used,
+  hasRepayments,
   onStart,
 }: StartOverScreenProps): ReactElement {
   const router = useRouter();
   const { isPending, run } = useAction();
   const [isConfirming, setIsConfirming] = useState(false);
-  // Starts from what the app knows; something below zero starts empty.
-  const [values, setValues] = useState<Values>(() =>
-    Object.fromEntries([
-      ...accounts.map(({ id, type, balance }) => [
-        id,
-        orEmpty(type === "liability" ? negateVnd(balance) : balance),
-      ]),
-      ...funds.map(({ envelope, saved }) => [envelope.id, orEmpty(saved)]),
-    ]),
-  );
+  // Only what the user typed: the rest follows the app when its numbers change.
+  const [typed, setTyped] = useState<Values>({});
   const [incoming, setIncoming] = useState<Vnd | null>(null);
   // Undefined until the user types it: then all of the debt is paid this month.
   const [typedDebtNow, setTypedDebtNow] = useState<Vnd | null | undefined>(undefined);
 
-  const amountOf = (id: string) => ({ id, amount: values[id] ?? ZERO_VND });
+  // What the app knows comes first; something below zero starts empty.
+  const valueOf = (id: string, known: Vnd): Vnd | null => {
+    const value = typed[id];
+    return value === undefined ? (positiveVnd(known) === 0 ? null : known) : value;
+  };
   const totalOf = (items: readonly { amount: Vnd }[]) => sumVnd(items.map((item) => item.amount));
-  const assetAccounts = accounts.filter((account) => account.type === "asset");
-  const debtAccounts = accounts.filter((account) => account.type === "liability");
+  const toRow = (id: string, name: string, before: Vnd, known: Vnd) => {
+    const value = valueOf(id, known);
+    return { id, name, value, before, amount: value ?? ZERO_VND };
+  };
+  const assets = accounts
+    .filter((account) => account.type === "asset")
+    .map(({ id, name, balance }) => toRow(id, name, balance, balance));
+  const debts = accounts
+    .filter((account) => account.type === "liability")
+    .map(({ id, name, balance }) => toRow(id, name, balance, negateVnd(balance)));
+  const fundRows = funds.map(({ envelope, saved }) =>
+    toRow(envelope.id, envelope.name, saved, saved),
+  );
+  const toInput = (rows: typeof assets) =>
+    rows.map(({ id, before, amount }) => ({ id, before, amount }));
   const input = {
-    assets: assetAccounts.map((account) => amountOf(account.id)),
-    debts: debtAccounts.map((account) => amountOf(account.id)),
-    funds: funds.map(({ envelope }) => amountOf(envelope.id)),
+    assets: toInput(assets),
+    debts: toInput(debts),
+    funds: toInput(fundRows),
     incoming: incoming ?? ZERO_VND,
   };
   const debt = totalOf(input.debts);
   const debtNow = typedDebtNow === undefined ? debt : (typedDebtNow ?? ZERO_VND);
+  const monthName = monthLabel(month).toLowerCase();
   const isTooMuchDebt = debtNow > debt;
   const income = startOverIncome({ ...input, debtNow }, used);
 
-  const field = (id: string, name: string) => (
+  const field = ({ id, name, value }: (typeof assets)[number]) => (
     <AmountRow
       key={id}
       id={id}
       name={name}
-      value={values[id] ?? null}
-      onChange={(value) => {
-        setValues((current) => ({ ...current, [id]: value }));
+      value={value}
+      onChange={(next) => {
+        setTyped((current) => ({ ...current, [id]: next }));
       }}
     />
   );
@@ -109,32 +123,32 @@ export function StartOverScreen({
       <BackHeader title="Bắt đầu lại" href="/more" />
       <p className="text-sm text-muted-foreground">
         Nhập số tiền bạn đang có và đang nợ ngay lúc này. App tính ra số tiền để chia ngân sách{" "}
-        {monthLabel(month).toLowerCase()}. Giao dịch cũ vẫn giữ nguyên.
+        {monthName}. Giao dịch cũ vẫn giữ nguyên.
       </p>
 
       <Section id="assets" title="Tiền đang có">
-        {assetAccounts.map((account) => field(account.id, account.name))}
+        {assets.map(field)}
         <AmountRow
           id="incoming"
           name="Thu nhập sắp nhận"
-          note="Trong tháng này, chưa về tài khoản"
+          note={`Trong ${monthName}, chưa về tài khoản`}
           value={incoming}
           onChange={setIncoming}
         />
       </Section>
 
-      {debtAccounts.length > 0 ? (
+      {debts.length > 0 ? (
         <Section
           id="debts"
           title="Đang nợ"
-          hint="Phần nợ chưa trả tháng này thì trừ vào ngân sách các tháng sau. Lịch trả góp và hóa đơn hằng tháng nhập ở Thêm → Hóa đơn và nợ."
+          hint="Phần nợ để lại thì trừ vào ngân sách các tháng sau. Lịch trả góp và hóa đơn hằng tháng nhập ở Thêm → Hóa đơn và nợ."
         >
-          {debtAccounts.map((account) => field(account.id, account.name))}
+          {debts.map(field)}
           {debt > 0 ? (
             <AmountRow
               id="debt-now"
-              name="Trả trong tháng này"
-              note={isTooMuchDebt ? `Tối đa ${formatVnd(debt)}` : "Lấy từ tiền tháng này"}
+              name={`Trả trong ${monthName}`}
+              note={isTooMuchDebt ? `Tối đa ${formatVnd(debt)}` : "Lấy từ tiền đang có"}
               isInvalid={isTooMuchDebt}
               value={typedDebtNow === undefined ? debt : typedDebtNow}
               onChange={setTypedDebtNow}
@@ -148,12 +162,21 @@ export function StartOverScreen({
         title="Để riêng trong các quỹ"
         hint="Phần tiền đang có mà bạn muốn để dành cho từng quỹ. Chưa có thì để trống, quỹ sẽ bắt đầu từ 0đ."
       >
-        {funds.map(({ envelope }) => field(envelope.id, envelope.name))}
+        {fundRows.map(field)}
       </Section>
+      {hasRepayments ? (
+        <p className="text-sm text-muted-foreground">
+          Bạn đang trả dần cho quỹ, các tháng sau vẫn bị trừ. Muốn bỏ thì dừng ở{" "}
+          <Link href="/cover" className="underline">
+            Bù khoản âm
+          </Link>{" "}
+          trước khi nhập.
+        </p>
+      ) : null}
 
       <section aria-label="Kết quả" aria-live="polite" className="rounded-xl border p-4">
         <p className="text-sm text-muted-foreground">
-          {income < 0 ? "Đang thiếu" : `Tiền để chia ${monthLabel(month).toLowerCase()}`}
+          {income < 0 ? "Đang thiếu" : `Tiền để chia ${monthName}`}
         </p>
         <p className={cn("text-2xl font-semibold tabular-nums", income < 0 && "text-destructive")}>
           {formatVnd(income < 0 ? negateVnd(income) : income)}
@@ -164,9 +187,9 @@ export function StartOverScreen({
               label: "Đang có và sắp nhận",
               value: sumVnd([totalOf(input.assets), input.incoming]),
             },
-            { label: "Trả nợ tháng này", value: negateVnd(debtNow) },
+            { label: `Trả nợ trong ${monthName}`, value: negateVnd(debtNow) },
             { label: "Để trong các quỹ", value: negateVnd(totalOf(input.funds)) },
-            { label: "Đã dùng trong tháng", value: used },
+            { label: `Đã dùng trong ${monthName}`, value: used },
           ]
             .filter(({ value }) => value !== 0)
             .map(({ label, value }) => (
@@ -183,7 +206,7 @@ export function StartOverScreen({
         ) : null}
         {income < 0 ? (
           <p className="mt-2 text-sm">
-            Giảm số tiền để trong quỹ hoặc phần nợ trả tháng này thì mới chia ngân sách được.
+            Giảm số tiền để trong quỹ hoặc phần nợ trả trong tháng thì mới chia ngân sách được.
           </p>
         ) : null}
       </section>
@@ -199,7 +222,7 @@ export function StartOverScreen({
       <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Bắt đầu lại {monthLabel(month).toLowerCase()}?</AlertDialogTitle>
+            <AlertDialogTitle>Bắt đầu lại {monthName}?</AlertDialogTitle>
             <AlertDialogDescription>
               Số dư tài khoản, số dư các quỹ và thu nhập của tháng được thay bằng số bạn vừa nhập.
               Giao dịch và các tháng đã đóng không bị xóa.
@@ -227,10 +250,6 @@ export function StartOverScreen({
       </AlertDialog>
     </form>
   );
-}
-
-function orEmpty(value: Vnd): Vnd | null {
-  return positiveVnd(value) === 0 ? null : value;
 }
 
 type SectionProps = { id: string; title: string; hint?: string; children: ReactNode };

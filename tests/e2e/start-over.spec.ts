@@ -63,10 +63,10 @@ test("starts a month over from what the user has and owes", async ({
   await page.getByLabel("Shopee Later").fill("1200000");
   await expect(result).toContainText("8.800.000đ");
 
-  await page.getByLabel("Trả trong tháng này").fill("1300000");
+  await page.getByLabel(/^Trả trong tháng/).fill("1300000");
   await expect(page.getByText("Tối đa 1.200.000đ")).toBeVisible();
   await expect(save).toBeDisabled();
-  await page.getByLabel("Trả trong tháng này").fill("400000");
+  await page.getByLabel(/^Trả trong tháng/).fill("400000");
 
   await page.getByLabel("Emergency").fill("20000000");
   await expect(result).toContainText("Đang thiếu");

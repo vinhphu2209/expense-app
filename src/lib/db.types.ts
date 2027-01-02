@@ -473,6 +473,9 @@ isOneToOne: false
 "fn_save_budget":
 { Args: { "p_income": number,"p_lines": Json,"p_month": string }; Returns: undefined
                            },
+"fn_start_over":
+{ Args: { "p_accounts": Json,"p_expected_net": number,"p_funds": Json,"p_income": number,"p_lines": Json,"p_month": string }; Returns: undefined
+                           },
 "fn_start_repayment":
 { Args: { "p_covered_envelope_id": string,"p_fund_id": string,"p_id": string,"p_month": string,"p_monthly": number,"p_payer_envelope_id": string,"p_total": number }; Returns: undefined
                            },

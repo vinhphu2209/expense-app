@@ -1,19 +1,17 @@
 import { z } from "zod";
 
-import {
-  addVnd,
-  negateVnd,
-  subVnd,
-  sumVnd,
-  type Vnd,
-  VndPlannedSchema,
-  VndSchema,
-  ZERO_VND,
-} from "../money";
+import { addVnd, negateVnd, subVnd, sumVnd, toVnd, type Vnd, VndSchema, ZERO_VND } from "../money";
 import { type EnvelopeMonth, monthNet, toRegularResult } from "../month-close";
 import { MonthKeySchema } from "../time";
 
-const AmountsSchema = z.array(z.object({ id: z.uuid(), amount: VndPlannedSchema })).max(100);
+/** What the amount fields accept: twelve digits. It also keeps every sum a safe integer. */
+const MAX_AMOUNT = 999_999_999_999;
+const AmountSchema = z.number().int().min(0).max(MAX_AMOUNT).transform(toVnd);
+
+/** `before` is the balance that was on the screen; when it changed, nothing is saved. */
+const AmountsSchema = z
+  .array(z.object({ id: z.uuid(), before: VndSchema, amount: AmountSchema }))
+  .max(100);
 
 /** What the user has and owes when a month is started over (ADR-0029). Debts are positive. */
 export const StartOverSchema = z
@@ -21,14 +19,14 @@ export const StartOverSchema = z
     month: MonthKeySchema,
     /** Money in each account that holds money. */
     assets: AmountsSchema,
-    /** What is owed on each liability account. */
+    /** What is owed on each liability account; `before` is its balance, below zero for a debt. */
     debts: AmountsSchema,
     /** What is saved in each fund, without the planned contribution. */
     funds: AmountsSchema,
     /** Income that still has to arrive this month. */
-    incoming: VndPlannedSchema,
+    incoming: AmountSchema,
     /** The part of the debts that is paid from this month's money. */
-    debtNow: VndPlannedSchema,
+    debtNow: AmountSchema,
     /** The result on the screen, so that nothing else is saved when the numbers changed. */
     expectedIncome: VndSchema,
   })
@@ -74,12 +72,12 @@ export function startOverIncome(
 }
 
 /**
- * The movement that makes a fund hold `saved`, with the whole planned contribution on top. Unlike
- * `totalWithSaved`, a plan that was already used is given back: starting over forgets the past.
+ * What a fund holds without this month's plan. Unlike `fundBalance`, a plan that refilled a fund
+ * below zero does not hide the shortfall: starting over gives the whole plan back.
  */
-export function resetFundChange(
-  { available, planned }: Pick<EnvelopeMonth, "available" | "planned">,
-  saved: Vnd,
-): Vnd {
-  return subVnd(saved, subVnd(available, planned));
+export function savedBeforePlan({
+  available,
+  planned,
+}: Pick<EnvelopeMonth, "available" | "planned">): Vnd {
+  return subVnd(available, planned);
 }
