@@ -6,6 +6,8 @@ Process: [docs/conventions/documentation.md §4](docs/conventions/documentation.
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-02
+
 ### Added
 
 - Start a month over: type in the money you have, what you owe and what each fund holds. The app works out what is left to divide and sets it as the income of the month. Earlier transactions stay.
