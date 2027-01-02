@@ -121,7 +121,7 @@ select is(
   array[
     'fn_assert_month_open', 'fn_close_month', 'fn_close_month_with_parts', 'fn_cover_envelope', 'fn_create_month', 'fn_fund_available',
     'fn_fund_balances', 'fn_ingest_expense', 'fn_ingest_options', 'fn_initialize_user', 'fn_month_net', 'fn_open_debt', 'fn_pay_installments', 'fn_reopen_month', 'fn_repayments',
-    'fn_save_budget', 'fn_start_repayment', 'fn_stop_repayment', 'fn_take_back_installments', 'fn_undo_cover'
+    'fn_save_budget', 'fn_start_over', 'fn_start_repayment', 'fn_stop_repayment', 'fn_take_back_installments', 'fn_undo_cover'
   ]::text[],
   'clients can execute exactly the functions granted to them'
 );

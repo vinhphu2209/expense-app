@@ -40,6 +40,7 @@ test("no screen scrolls sideways on the iPhone", async ({ signedInPage: page }) 
     "/settings",
     "/cover",
     "/summary",
+    "/start-over",
   ];
   for (const path of paths) {
     await page.goto(path);

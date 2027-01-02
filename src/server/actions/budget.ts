@@ -4,8 +4,6 @@ import { revalidatePath } from "next/cache";
 
 import {
   type ActionResult,
-  assignedAmount,
-  assignedPct,
   type CloseMonthInput,
   CloseMonthSchema,
   isCurrentOrNextMonth,
@@ -20,6 +18,7 @@ import {
   SaveBudgetSchema,
 } from "@/lib/domain";
 
+import { toBudgetLines } from "../budget-lines";
 import { fail, toResult } from "../errors";
 import { getRepayments } from "../queries/cover";
 import { ensureMonth, getMonthOverview, toCloseInput } from "../queries/months";
@@ -38,12 +37,7 @@ export async function saveBudget(input: SaveBudgetInput): Promise<ActionResult> 
   const { error } = await session.supabase.rpc("fn_save_budget", {
     p_month: month,
     p_income: income,
-    p_lines: lines.map((line) => ({
-      envelope_id: line.envelopeId,
-      pct: assignedPct(income, line),
-      assigned_amount: assignedAmount(income, line),
-      is_override: line.overrideAmount !== null,
-    })),
+    p_lines: toBudgetLines(income, lines),
   });
   if (!error) revalidatePath("/", "layout");
   return toResult(error);
