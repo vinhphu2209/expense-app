@@ -48,21 +48,25 @@ begin
     raise exception 'pending_transactions';
   end if;
 
-  if p_income < 0
-     or exists (select 1 from jsonb_to_recordset(p_funds) as x(saved bigint) where x.saved is null or x.saved < 0)
+  -- Setting one account by hand does not take the lock above.
+  perform 1 from public.accounts where user_id = (select auth.uid()) for update;
+
+  if p_income is null or p_income < 0
+     or exists (select 1 from jsonb_to_recordset(p_funds) as x(before bigint, saved bigint)
+                 where x.before is null or x.saved is null or x.saved < 0)
      or (select count(*) <> count(distinct x.envelope_id) from jsonb_to_recordset(p_funds) as x(envelope_id uuid))
      or (select count(*) <> count(distinct x.account_id) from jsonb_to_recordset(p_accounts) as x(account_id uuid))
      -- An asset holds money; a debt is a negative balance (plan §3.3).
      or exists (
-       select 1 from jsonb_to_recordset(p_accounts) as x(account_id uuid, balance bigint)
+       select 1 from jsonb_to_recordset(p_accounts) as x(account_id uuid, before bigint, balance bigint)
          left join public.accounts a on a.user_id = (select auth.uid()) and a.id = x.account_id
-        where x.balance is null
+        where x.before is null or x.balance is null
            or (a.type = 'asset' and x.balance < 0) or (a.type = 'liability' and x.balance > 0)) then
     raise exception 'invalid_input';
   end if;
 
   -- A fund or account that is unknown, or that is missing while it holds something, also differs.
-  if public.fn_month_net(p_month) <> p_expected_net
+  if public.fn_month_net(p_month) is distinct from p_expected_net
      or exists (
        select 1 from public.fn_fund_balances(p_month) b
          full join jsonb_to_recordset(p_funds) as x(envelope_id uuid, before bigint)

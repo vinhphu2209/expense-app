@@ -1,7 +1,7 @@
 -- Starting a month over (#149).
 begin;
 
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -59,6 +59,11 @@ select throws_ok($$ select pg_temp.start(1500000, pg_temp.funds('{}'), pg_temp.a
 select throws_ok($$ select pg_temp.start(1500000, pg_temp.funds('{}'), pg_temp.accounts('{}')
   || jsonb_build_array(jsonb_build_object('account_id', current_setting('test.other_account'), 'before', 0, 'balance', 5))) $$,
   'month_changed', 'refuses an account of someone else');
+
+select throws_ok($$ select pg_temp.start(null, pg_temp.funds('{}'), pg_temp.accounts('{}')) $$,
+  'month_changed', 'refuses without the result of the month');
+select throws_ok($$ select pg_temp.start(1500000, pg_temp.funds('{}') #- '{0,before}', pg_temp.accounts('{}')) $$,
+  'invalid_input', 'refuses a fund without the balance that was shown');
 
 select set_config('test.funds', pg_temp.funds('{"Emergency": 3000000}')::text, true),
        set_config('test.accounts', pg_temp.accounts('{"MoMo": 8000000, "Shopee Later": -400000}')::text, true);

@@ -95,7 +95,7 @@ export function StartOverScreen({
     incoming: incoming ?? ZERO_VND,
   };
   const debt = totalOf(input.debts);
-  const debtNow = typedDebtNow === undefined ? debt : (typedDebtNow ?? ZERO_VND);
+  const debtNow = debt === 0 || typedDebtNow === undefined ? debt : (typedDebtNow ?? ZERO_VND);
   const monthName = monthLabel(month).toLowerCase();
   const isTooMuchDebt = debtNow > debt;
   const income = startOverIncome({ ...input, debtNow }, used);
@@ -238,6 +238,10 @@ export function StartOverScreen({
                   () => onStart({ ...input, month, debtNow, expectedIncome: income }),
                   "Đã lưu. Giờ bạn chia ngân sách nhé",
                   () => {
+                    // Next keeps this page mounted: old amounts must not be saved again later.
+                    setTyped({});
+                    setIncoming(null);
+                    setTypedDebtNow(undefined);
                     router.push(`/budget?month=${month}`);
                   },
                 );

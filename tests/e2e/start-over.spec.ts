@@ -68,18 +68,33 @@ test("starts a month over from what the user has and owes", async ({
   await expect(save).toBeDisabled();
   await page.getByLabel(/^Trả trong tháng/).fill("400000");
 
+  // Without a debt there is nothing to pay, whatever was typed before.
+  await page.getByLabel("Shopee Later").fill("");
+  await expect(result).toContainText("10.000.000đ");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Shopee Later").fill("1200000");
+  await page.getByLabel("Thu nhập sắp nhận").fill("500000");
+
   await page.getByLabel("Emergency").fill("20000000");
   await expect(result).toContainText("Đang thiếu");
   await expect(save).toBeDisabled();
   await page.getByLabel("Emergency").fill("3000000");
-  await expect(result).toContainText("6.600.000đ");
+  await expect(result).toContainText("7.100.000đ");
 
   await save.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Bắt đầu lại" }).click();
   await page.waitForURL(/\/budget/);
-  await expect(page.getByText("6.600.000đ").first()).toBeVisible();
+  await expect(page.getByText("7.100.000đ").first()).toBeVisible();
   await page.getByRole("button", { name: "Sửa ngân sách" }).click();
-  await expect(page.getByLabel("Thu nhập thực nhận")).toHaveValue("6.600.000");
+  await expect(page.getByLabel("Thu nhập thực nhận")).toHaveValue("7.100.000");
+
+  // Back without a page load: what was typed is not kept for a second save.
+  await page.getByRole("button", { name: "Hủy" }).click();
+  await page.getByRole("link", { name: "Thêm" }).click();
+  await page.getByRole("link", { name: /Bắt đầu lại/ }).click();
+  await expect(page.getByLabel("MoMo")).toHaveValue("9.000.000");
+  await expect(page.getByLabel("Thu nhập sắp nhận")).toHaveValue("");
+  await expect(page.getByLabel(/^Trả trong tháng/)).toHaveValue("1.200.000");
 
   await page.goto("/funds");
   await expect(page.getByRole("link", { name: /Sinking/ })).toContainText(/Sinking0đ/);
